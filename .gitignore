@@ -1,0 +1,6 @@
+build/
+__pycache__/
+/result
+/result-*
+.vs/
+*.vcxproj.user
