@@ -71,7 +71,7 @@ set_tests_properties(save_roundtrip PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400)
 # A save on a full disk is reported and the game goes on (needs the game data,
 # /dev/full).
 add_test(NAME save_diskfull
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/save_diskfull.py $<TARGET_FILE:homm1>)
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/save_roundtrip.py $<TARGET_FILE:homm1> --disk-full)
 set_tests_properties(save_diskfull PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400)
 
 # Every shipped map through the editor's reader and writer (needs HOMM1_DATA).
@@ -104,7 +104,7 @@ endif()
 
 # Two instances play network, direct-connection and modem games on localhost
 # with scripted input, through a battle, comparing state hashes at every
-# hand-off (needs HOMM1_DATA and xvfb-run).
+# hand-off (needs HOMM1_DATA).
 add_test(NAME net_game_test
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/net_game_test.py $<TARGET_FILE:homm1>)
 set_tests_properties(net_game_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
