@@ -176,7 +176,7 @@ def resources(target: str, script_path: str, icon_from: Path | None, locale: str
     rc = stage / Path(script_path).name
     rc.write_text(script)
     res, obj = stage / f"{target}.res", stage / f"{target}_res.obj"
-    subprocess.run(["llvm-rc", "/fo", str(res), str(rc)], check=True)
+    subprocess.run(["llvm-rc", "-no-preprocess", "/fo", str(res), str(rc)], check=True)
     subprocess.run(["llvm-cvtres", "/machine:x86", f"/out:{obj}", str(res)], check=True)
     return obj
 

@@ -205,9 +205,7 @@
         # build (preset wasm), whose library cache is kept writable in
         # ~/.cache/homm1-emscripten.
         default = pkgs.mkShell ({
-          # Not Clang: llvm-rc would preprocess the resource scripts with
-          # the wrapped compiler, which refuses the Windows target.
-          packages = tools ++ pkgs.lib.remove pkgs.clang portTools ++ [ pkgs.emscripten ];
+          packages = tools ++ portTools ++ [ pkgs.emscripten ];
           shellHook = ''
             export EM_CACHE="''${XDG_CACHE_HOME:-$HOME/.cache}/homm1-emscripten"
             if [ ! -d "$EM_CACHE" ]; then
