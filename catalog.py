@@ -356,12 +356,6 @@ def _descriptor(code, text, errors):
                 registry_key=data['registry_key'])
 
 
-def resource_defines(locale):
-    """The RC LANGUAGE statement's operands for `locale`."""
-    return (f'#define {RESOURCE_LANGUAGE} 0x{locale.resource_language & 0x3ff:02x}\n'
-            f'#define {RESOURCE_SUBLANGUAGE} 0x{locale.resource_language >> 10:x}\n')
-
-
 # --------------------------------------------------------------------------
 # Catalog
 # --------------------------------------------------------------------------
@@ -551,7 +545,9 @@ class Catalog:
             if method != 'Tr':
                 raise ValueError('character arrays are not resource strings')
             rendered = rendered[:start] + resource_literal(current.messages[key]) + rendered[end:]
-        return resource_defines(current) + rendered
+        # llvm-rc can compile the localized script directly, without Clang.
+        return (rendered.replace(RESOURCE_LANGUAGE, f'0x{current.resource_language & 0x3ff:02x}')
+                .replace(RESOURCE_SUBLANGUAGE, f'0x{current.resource_language >> 10:x}'))
 
     def calls(self, text):
         for start, end, key, _method in self.typed_calls(text):
