@@ -208,21 +208,23 @@ stay there, and clearing the site's data removes them.
 
 ## Windows (native)
 
-With Nix, on Linux:
+Build the Windows game and editor on Linux with Nix. This command selects
+the `port` branch directly and works outside a checkout.
 
 ```sh
-nix build .#windows
+nix build github:sushi-shi/homm1-decomp/port#windows
 ```
 
 `result/bin` holds `heroes.exe` and `heroes-editor.exe`, each a single
-statically linked file that needs no DLL beside it. Copy them into your
+statically linked file that needs no DLL beside it. Copy them into a writable copy of your
 installed game folder (the one with `DATA`, `MAPS`, `GAMES`, `SOUND` and
 `ANIM`) and start `heroes.exe` or `heroes-editor.exe` there. Elsewhere, start
 them with `--data C:\Games\Heroes` or set `HOMM1_DATA` to that folder (the
 quotes cmd's `set HOMM1_DATA="C:\Games\Heroes"` keeps are fine).
 
-On Windows itself, with [MinGW-w64](https://www.mingw-w64.org/) (for example
-MSYS2's UCRT64 GCC), CMake 3.25+, Ninja, Python 3 and Git on `PATH`:
+For a local Windows build, check out `port`. Use [MinGW-w64](https://www.mingw-w64.org/) (for example
+MSYS2's UCRT64 GCC), CMake 3.25+, Ninja, Python 3 and Git on `PATH`.
+Add `-DHOMM1_LOCALE=en` to the first command for English text and menus.
 
 ```powershell
 cmake --preset windows

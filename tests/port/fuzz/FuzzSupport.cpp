@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <vector>
 
 #include <dirent.h>
@@ -41,8 +42,9 @@ std::string FindEntry(const std::string& directory, const char* name) {
 void FuzzCleanup() {
     if (gScratch.empty())
         return;
-    std::string command = "rm -rf '" + gScratch + "'";
-    if (std::system(command.c_str()) != 0)
+    std::error_code error;
+    std::filesystem::remove_all(gScratch, error);
+    if (error)
         std::fprintf(stderr, "could not remove %s\n", gScratch.c_str());
     gScratch.clear();
 }
