@@ -1,0 +1,33 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Heroes1", "Game.vcxproj", "{4569750D-C371-5551-B02E-475C11C2792D}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Heroes1 Editor", "Editor.vcxproj", "{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Release-en|x64 = Release-en|x64
+		Release-ru|x64 = Release-ru|x64
+		Debug-en|x64 = Debug-en|x64
+		Debug-ru|x64 = Debug-ru|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4569750D-C371-5551-B02E-475C11C2792D}.Release-en|x64.ActiveCfg = Release-en|x64
+		{4569750D-C371-5551-B02E-475C11C2792D}.Release-en|x64.Build.0 = Release-en|x64
+		{4569750D-C371-5551-B02E-475C11C2792D}.Release-ru|x64.ActiveCfg = Release-ru|x64
+		{4569750D-C371-5551-B02E-475C11C2792D}.Release-ru|x64.Build.0 = Release-ru|x64
+		{4569750D-C371-5551-B02E-475C11C2792D}.Debug-en|x64.ActiveCfg = Debug-en|x64
+		{4569750D-C371-5551-B02E-475C11C2792D}.Debug-en|x64.Build.0 = Debug-en|x64
+		{4569750D-C371-5551-B02E-475C11C2792D}.Debug-ru|x64.ActiveCfg = Debug-ru|x64
+		{4569750D-C371-5551-B02E-475C11C2792D}.Debug-ru|x64.Build.0 = Debug-ru|x64
+		{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}.Release-en|x64.ActiveCfg = Release-en|x64
+		{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}.Release-en|x64.Build.0 = Release-en|x64
+		{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}.Release-ru|x64.ActiveCfg = Release-ru|x64
+		{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}.Release-ru|x64.Build.0 = Release-ru|x64
+		{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}.Debug-en|x64.ActiveCfg = Debug-en|x64
+		{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}.Debug-en|x64.Build.0 = Debug-en|x64
+		{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}.Debug-ru|x64.ActiveCfg = Debug-ru|x64
+		{E92931F5-A6D1-54EA-B4CB-0F6FE64F9D15}.Debug-ru|x64.Build.0 = Debug-ru|x64
+	EndGlobalSection
+EndGlobal
