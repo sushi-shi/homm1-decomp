@@ -4,7 +4,7 @@ localhost, driven by scripted input, and must agree on the game state.
 
     net_game_test.py HEROES_BINARY [--keep DIR]
 
-Needs $HOMM1_DATA (the game folder) and xvfb-run; without them the test is
+Needs $HOMM1_DATA (the game folder). Without it the test is
 skipped (exit 77). Each instance runs headless in its own copy of the game
 folder with HOMM1_NET_TRACE set: every saved game it sends, receives and
 loads, and every battle it fights with the other side, appends a line with a
@@ -107,11 +107,13 @@ class Instance:
         environment = dict(
             os.environ, HOMM1_DATA=str(self.game), HOMM1_INPUT_REPLAY=str(self.root / "input.replay"),
             HOMM1_NO_DIALOGS="1", SDL_AUDIO_DRIVER="dummy", HOMM1_NET_TRACE=str(self.trace),
-            HOMM1_NET_TRACE_DUMP="1", XDG_CONFIG_HOME=str(self.root / "config"),
+            SDL_VIDEODRIVER="dummy",
+            HOMM1_NET_TRACE_DUMP="1", HOMM1_CONFIG=str(self.root / "config"),
+            # An explicit --port must win over the environment.
+            HOMM1_NET_PORT="1995", HOMM1_NET_JOIN="",
             ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "detect_leaks=0"))
         self.process = subprocess.Popen(
-            ["timeout", str(timeout), "xvfb-run", "-a", "-s", "-screen 0 1024x768x24",
-             str(binary), "/I0", *arguments],
+            ["timeout", str(timeout), str(binary), "/I0", *arguments],
             env=environment, cwd=self.root, stdout=self.log.open("w"), stderr=subprocess.STDOUT)
 
     def wait(self) -> int:
@@ -308,8 +310,8 @@ def main() -> int:
     parser.add_argument("--keep", type=Path, help="run in DIR and keep it")
     args = parser.parse_args()
     data = os.environ.get("HOMM1_DATA")
-    if not data or shutil.which("xvfb-run") is None:
-        print("skipped: needs HOMM1_DATA and xvfb-run")
+    if not data:
+        print("skipped: needs HOMM1_DATA")
         return 77
     binary = args.binary.resolve()
     with tempfile.TemporaryDirectory() as scratch:

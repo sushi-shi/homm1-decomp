@@ -114,6 +114,17 @@ int main() {
     const fs::path scratch =
         fs::temp_directory_path(error)
         / HostPath("homm1-data-root-тест-" + std::to_string(std::random_device()()));
+    if (error || !fs::create_directory(scratch, error)) {
+        std::fprintf(stderr, "Cannot create a private test directory\n");
+        return 1;
+    }
+    // Never open a player's archive for writing, even through a DATA symlink.
+    const fs::path data = programPath / "DATA";
+    if (!programPath.is_absolute() || !fs::create_directory(data, error)) {
+        std::fprintf(stderr, "Run this test in a writable folder without an existing DATA folder\n");
+        fs::remove(scratch, error);
+        return 1;
+    }
     const fs::path elsewhere = scratch / "elsewhere";
     // An installation below a non-ASCII name, its files in lowercase.
     const fs::path other = scratch / HostPath("Герои Меча и Магии");
@@ -138,7 +149,7 @@ int main() {
 
     // A player's folder: the program beside DATA, the archive in uppercase,
     // started from another folder and from the game folder.
-    Touch(programPath / "DATA" / "HEROES.AGG");
+    Touch(data / "HEROES.AGG");
     ExpectEqual(platform::FindGameRoot("", searched), program, "started from another folder");
     fs::current_path(programPath, error);
     ExpectEqual(platform::FindGameRoot("", searched), program, "started from the game folder");
@@ -175,7 +186,8 @@ int main() {
 
     fs::current_path(programPath, error);
     fs::remove_all(scratch, error);
-    fs::remove_all(programPath / "DATA", error);
+    Expect(fs::remove(data / "HEROES.AGG", error), "remove the test archive");
+    Expect(fs::remove(data, error), "remove the empty test folder");
     if (gFailures == 0)
         std::printf("data root: all checks passed\n");
     return gFailures == 0 ? 0 : 1;

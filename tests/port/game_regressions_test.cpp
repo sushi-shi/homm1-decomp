@@ -42,6 +42,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <string>
 
 bool KBStartHost(const char* dataRoot, const char* gameArguments, i32 fullScreen);
@@ -601,7 +602,7 @@ int main() {
                          + "/homm1-game-regressions-XXXXXX";
     if (mkdtemp(config.data()) == nullptr)
         return 1;
-    setenv("XDG_CONFIG_HOME", config.c_str(), 1);
+    setenv("HOMM1_CONFIG", config.c_str(), 1);
     if (!KBStartHost(data, "/I0", 0))
         return 1;
     StartGame();
@@ -629,8 +630,9 @@ int main() {
     FirstPlayerUltimateHint();
     TownFlagsForEveryTown();
     FullWidthCopy();
-    std::string cleanup = "rm -r '" + config + "'";
-    if (std::system(cleanup.c_str()) != 0)
+    std::error_code error;
+    std::filesystem::remove_all(config, error);
+    if (error)
         std::fprintf(stderr, "could not remove %s\n", config.c_str());
     std::fflush(stdout);
     std::_Exit(gFailures != 0 ? 1 : 0);

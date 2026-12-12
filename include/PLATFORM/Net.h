@@ -37,7 +37,7 @@ struct Settings {
     std::string join;
 };
 Settings& CurrentSettings();
-// Fills unset values from the environment; called once at start-up.
+// Load defaults before parsing the command line.
 void LoadSettingsFromEnvironment();
 
 // An IPv4 or IPv6 endpoint.

@@ -38,7 +38,7 @@ void FuzzStartHost(const std::string& root) {
     setenv("SDL_NO_SIGNAL_HANDLERS", "1", 0);
     setenv("SDL_AUDIO_DRIVER", "dummy", 0);
     setenv("HOMM1_NO_DIALOGS", "1", 1);
-    setenv("XDG_CONFIG_HOME", root.c_str(), 1);
+    setenv("HOMM1_CONFIG", root.c_str(), 1);
     bool started = false;
     RunGame([&] { started = KBStartHost(root.c_str(), "/I0", 0) && gExec->InitSystem() == 0; });
     if (!started) {

@@ -150,8 +150,7 @@ void LoadSettingsFromEnvironment() {
         if (value > 0 && value < 65536)
             settings.port = static_cast<u16>(value);
     }
-    if (settings.join.empty())
-        settings.join = Environment("HOMM1_NET_JOIN");
+    settings.join = Environment("HOMM1_NET_JOIN");
 }
 
 bool Resolve(const std::string& text, u16 defaultPort, Address& address) {

@@ -301,6 +301,7 @@ bool KBStartHost(const char* dataRoot, const char* gameArguments, i32 fullScreen
 }
 
 i32 KBRunProgram(int argc, char** argv) {
+    platform::net::LoadSettingsFromEnvironment();
     std::string dataRoot;
     std::string gameArguments;
     i32 fullScreen = -1;
@@ -333,7 +334,6 @@ i32 KBRunProgram(int argc, char** argv) {
             gameArguments += argument;
         }
     }
-    platform::net::LoadSettingsFromEnvironment();
     if (!KBStartHost(dataRoot.c_str(), gameArguments.c_str(), fullScreen))
         return 1;
     oldmain();

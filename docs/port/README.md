@@ -317,7 +317,7 @@ map again must reproduce it.
 `game_regressions_test` and `editor_regressions_test` (with `HOMM1_DATA`,
 headless) check the retail out-of-bounds defects fixed in the shared units;
 they are most useful in the sanitizer build.
-`net_game_test` (with `HOMM1_DATA` and `xvfb-run`) runs two instances on
+`net_game_test` (with `HOMM1_DATA` and SDL’s dummy drivers) runs two instances on
 localhost with scripted input: a new network game through a full turn cycle;
 a network battle, from a copy of that game's first save with the guest's
 hero beside the host's, fought on auto combat, then a week of turns; and
