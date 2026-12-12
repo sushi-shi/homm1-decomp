@@ -76,6 +76,21 @@ window settings are the `HMM1 Editor...` values) and loads and saves maps in
 `~/.local/share/homm1-buka/game/MAPS/`. It takes the same options as the game's
 runner.
 
+## Visual Studio
+
+Open [vs/Heroes1.sln](vs/Heroes1.sln) in Visual Studio 2022 or newer
+with **Desktop development with C++** installed. The Makefile projects run
+the Windows build in the default x86-64 WSL 2 distribution. Install Nix
+with flakes enabled there and check that `bash -lc "nix --version"` works.
+Keep LF line endings when cloning on Windows (`git -c core.autocrlf=false clone ...`).
+
+Select **en** or **ru** (Win32). Build the game or scenario editor
+individually, or build the solution for both. The pinned compiler runs
+under Wine and writes `HEROES.EXE` and `EDITOR.EXE` in `build/vs/<language>/`.
+Edit the original `src/` and `include/` files in Solution Explorer. The build
+regenerates localized copies. See the run instructions above for game data
+and runtime dependencies.
+
 ## Build
 
 On x86-64 Linux with Nix flakes enabled, from this directory:

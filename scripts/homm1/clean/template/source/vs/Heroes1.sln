@@ -1,0 +1,23 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Heroes1", "Game.vcxproj", "{D25591FA-5E94-54D0-ACB3-798F627F3BE6}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Heroes1 Editor", "Editor.vcxproj", "{B27946AC-BAE5-52B6-86F6-9EA131EF345E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		en|Win32 = en|Win32
+		ru|Win32 = ru|Win32
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D25591FA-5E94-54D0-ACB3-798F627F3BE6}.en|Win32.ActiveCfg = en|Win32
+		{D25591FA-5E94-54D0-ACB3-798F627F3BE6}.en|Win32.Build.0 = en|Win32
+		{D25591FA-5E94-54D0-ACB3-798F627F3BE6}.ru|Win32.ActiveCfg = ru|Win32
+		{D25591FA-5E94-54D0-ACB3-798F627F3BE6}.ru|Win32.Build.0 = ru|Win32
+		{B27946AC-BAE5-52B6-86F6-9EA131EF345E}.en|Win32.ActiveCfg = en|Win32
+		{B27946AC-BAE5-52B6-86F6-9EA131EF345E}.en|Win32.Build.0 = en|Win32
+		{B27946AC-BAE5-52B6-86F6-9EA131EF345E}.ru|Win32.ActiveCfg = ru|Win32
+		{B27946AC-BAE5-52B6-86F6-9EA131EF345E}.ru|Win32.Build.0 = ru|Win32
+	EndGlobalSection
+EndGlobal
