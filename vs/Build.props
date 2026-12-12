@@ -1,0 +1,31 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)..\build\vs\$(Configuration)\$(Program)\</OutDir>
+    <IntDir>$(ProjectDir)..\build\vs\obj\$(Program)\$(Configuration)\</IntDir>
+    <NMakeOutput>$(OutDir)$(TargetName).exe</NMakeOutput>
+    <LocalDebuggerCommand>$(NMakeOutput)</LocalDebuggerCommand>
+    <LocalDebuggerWorkingDirectory Condition="'$(HOMM1_DATA)' != ''">$(HOMM1_DATA)</LocalDebuggerWorkingDirectory>
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+    <BuildCommand>wsl.exe --cd "$(ProjectDir).." --exec bash -lc</BuildCommand>
+    <BuildScript>nix develop .#windows -c bash vs/build.sh $(Program) $(Configuration)</BuildScript>
+    <NMakeBuildCommandLine>$(BuildCommand) "$(BuildScript) build"</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>$(BuildCommand) "$(BuildScript) rebuild"</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>$(BuildCommand) "$(BuildScript) clean"</NMakeCleanCommandLine>
+    <NMakePreprocessorDefinitions>WIN32;_WINDOWS;HOMM1_PORT=1;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(ProjectDir)..\include;$(ProjectDir)..\.;$(ProjectDir)..\vendor\lzhuf;$(ProjectDir)..\vendor\stb_vorbis;$(ProjectDir)..\build\vs\$(Configuration)\$(Program)\generated\$(Program);$(ProjectDir)..\vendor\dr_flac;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <NMakeForcedIncludes>$(ProjectDir)..\include\PLATFORM\MsvcRuntime.h</NMakeForcedIncludes>
+    <AdditionalOptions>/std:c++20 /utf-8 $(AdditionalOptions)</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\**\*.cpp" />
+    <ClInclude Include="..\include\**\*.h" />
+    <ClInclude Include="..\src\**\*.h" />
+    <None Include="..\locales\*" />
+    <None Include="..\flake.nix" />
+    <None Include="..\CMakeLists.txt" />
+    <None Include="..\src\**\*.rc" />
+    <None Include="..\build.json" />
+    <None Include="..\src\**\*.asm" />
+    <None Include="build.sh" />
+  </ItemGroup>
+</Project>
