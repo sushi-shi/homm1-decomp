@@ -246,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="build the trees with the pinned VC6 toolchain and compare "
                              "them with the matching build")
     parser.add_argument("--publish", metavar="BRANCH", nargs="?", const="",
-                        help="commit the tree as a single-commit snapshot branch "
+                        help="commit the tree on top of a generated branch "
                              "(default: <variant>-" + TARGET + "); local only, never pushed")
     args = parser.parse_args(argv)
     args.out = args.out or Path("build") / args.variant

@@ -1,7 +1,7 @@
 # Generated source branches
 
 `homm1 clean` derives two trees from committed `HEAD`, with no matching
-machinery, and can publish each one as a local single-commit branch:
+machinery, and can commit each one to a generated branch:
 
 | Variant | Branch | Contents |
 | --- | --- | --- |
@@ -171,16 +171,18 @@ retail match claim. The game has not been run from a generated executable here.
 
 ## Publication
 
-`--publish [BRANCH]` writes the tree as one root commit through a private Git
-index, so no worktree changes. The default branch is `<variant>-buka-2003`. The
-commit message records `Generated-By: homm1 clean` and `Source-Commit:`.
+`--publish [BRANCH]` commits the tree through a private Git index, so no
+worktree changes. The default branch is `<variant>-buka-2003`. The commit
+message records `Generated-By: homm1 clean` and `Source-Commit:`.
 
-- Regeneration replaces the snapshot.
+- Each export goes on top of the last one, so the branch only moves forward
+  and the hand-edited branches merge it like any other upstream. `fff0f1429`
+  (2026-12-12) and the exports before it were root commits that replaced the
+  branch.
 - An identical regeneration from the same commit is a no-op.
 - The command refuses a branch that is checked out in any worktree, and a
   branch whose tip it did not generate.
-- It never pushes. Update a remote with an explicit
-  `--force-with-lease=<branch>:<expected tip>`.
+- It never pushes. Update a remote with a plain fast-forward push.
 
 ## Standalone build
 
