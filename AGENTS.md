@@ -39,8 +39,8 @@ HOMM1_GAME=PATH nix run         # heroes-te; .#heroes-te-editor; .#native -- --d
 
 ## Branch rules
 
-- The edition's own changes, its bug fixes among them (`docs/te/changes.tsv`),
-  are always on. Make a change to the edition on `engine-te` first, then here.
+- The changes in `docs/te/changes.tsv` are always on, unless their note names
+  `HOMM1_FIX_BUGS`. Make a change to the edition on `engine-te` first, then here.
 - Always correct what the game cannot run with on other systems, and add it to
   `docs/port/divergences.md`. Other fixes that are not part of the edition go to
   `engine-buka-2003`, behind `HOMM1_FIX_BUGS`, which is on by default here and
