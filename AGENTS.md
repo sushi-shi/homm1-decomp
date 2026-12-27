@@ -49,14 +49,39 @@ link byte-identical to retail. Changes must keep it that way.
 | `docs/`, `docs/patterns/` | reference docs; measured compiler mechanisms |
 | `build/` (ignored) | retail images, toolchains, Wine prefixes, generated files |
 
-## Branches
+## Shared game sources
 
-`decomp-buka-2003` (this branch) generates `source-buka-2003` and
-`classic-buka-2003` with `homm1 clean`; never edit generated branches. The
-cross-platform `port` and the `source-te` edition build on `source-buka-2003`.
+Choose the first branch that owns the change.
+
+- `decomp-buka-2003` (this branch) owns the reconstruction, its evidence, the
+  matching tools and the exporter. Both programs stay byte-exact. Bring a
+  reconstruction or exporter fix found downstream back here first.
+- `source-buka-2003` is generated with `homm1 ripple export`. Never edit it by
+  hand.
+- `engine-buka-2003` takes small, hand-written C++ improvements: clearer types,
+  safer interfaces, simpler control flow. Machine code may change. Keep the
+  original behaviour, bugs included, and the save, map and network formats.
+  Put a bug fix behind a compile-time switch that is off by default, and check
+  both settings.
+- `new-world` owns large refactors and the native versions for Linux, Windows
+  and the browser. It keeps the original gameplay; its
+  `docs/port/divergences.md` lists where it must differ.
+- `engine-te` and `new-world-te` are the Tournament Edition on the engine and
+  on New World. The edition's own rules and fixes belong there, on both.
+
+[config/branches.toml](config/branches.toml) describes the steps between
+them and [`homm1 ripple`](docs/tooling/ripple.md) takes them, with the
+[ripple skill](.agents/skills/ripple/SKILL.md). Run `export`, `merge engine`,
+then `merge new-world`; publish each step before the next. Keep downstream
+edits when resolving a merge. A published engine change only needs the merges
+below it.
+
+The Win95 1.0, 1.1 and 1.2 branches are earlier editions with their own
+scores. Nothing is carried to them.
 
 ## Skills
 
 `.agents/skills/` (linked from `.claude/skills`): `matcher` for
 reconstruction, `wall-identifier` for diagnosing a non-matching function,
-`holista` for helper recovery, `permute` for compiler-state experiments.
+`holista` for helper recovery, `permute` for compiler-state experiments,
+`ripple` for carrying a change through the branches.

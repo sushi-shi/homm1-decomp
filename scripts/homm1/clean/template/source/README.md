@@ -8,36 +8,18 @@ Building selects one of them.
 
 ## Branches
 
-```text
-decomp-win95-1.0 -------------------> decomp-win95-1.1
-    |                                    |
-    v                                    v
-source-win95-1.0                     decomp-win95-1.2
-                                         |
-                                         v
-                                     decomp-buka-2003
-                                         |
-                 +-----------------------+---------+
-                 |                                 |
-                 v                                 v
-         source-buka-2003 (you are here)   classic-buka-2003
-                 |
-      +----------+------------+
-      |                       |
-      v                       v
-  source-te                  port ------------------> port-te
-```
+This branch, `source-buka-2003`, is generated. Changes made here are
+overwritten by the next export. Choose the branch that fits:
 
-- [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0#branches) — Win95 1.0 `HEROES.EXE` (Feb 1996)
-- [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1#branches) — Win95 1.1 `HEROES.EXE` (May 1996)
-- [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2#branches) — Win95 1.2 `HEROESW.EXE` (Aug 1997), VC4.1
-- [`source-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0#branches) — Clean source, Win95 1.0
-- [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches) — Buka 2003 game and editor, byte-identical
-- [`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003#branches) — Clean source, Buka 2003 (ru/en)
-- [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003#branches) — Reading view, UTF-8 Russian
-- [`source-te`](https://github.com/sushi-shi/homm1-decomp/tree/source-te#branches) — Tournament Edition on the source
-- [`port`](https://github.com/sushi-shi/homm1-decomp/tree/port#branches) — Native port: Linux, Windows, browser
-- [`port-te`](https://github.com/sushi-shi/homm1-decomp/tree/port-te#branches) — Tournament Edition on the port
+| Branch | What to send there |
+| --- | --- |
+| [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003) | Corrections to this source, its comments and its build |
+| [`engine-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/engine-buka-2003) | Small C++ improvements and optional bug fixes. The game plays the same, and saves and maps stay compatible. |
+| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Large refactors and work on the native game for Linux, Windows and the browser |
+
+Each branch is merged into the next: decomp, this one, engine, new-world. The
+[full list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches) also has the Tournament Edition and
+the three Windows 95 releases.
 
 ## Build and play
 
@@ -135,8 +117,8 @@ edition, Cyrillic; a language needing other letters also needs new fonts.
 
 ## Regeneration
 
-`decomp-buka-2003` generates this branch with `homm1 clean`. Make source changes
-there and regenerate; do not edit this branch by hand.
+`decomp-buka-2003` generates this branch with `homm1 ripple export`. Make
+corrections there and export again; do not edit this branch by hand.
 
 ## License
 

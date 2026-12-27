@@ -40,35 +40,36 @@ _CUR / MAX / HIST: 1,057 / 1,057 / 1,057 exact &middot; 100.00% / 100.00% / 100.
 ## Branches
 
 ```text
-decomp-win95-1.0 -------------------> decomp-win95-1.1
-    |                                    |
-    v                                    v
-source-win95-1.0                     decomp-win95-1.2
-                                         |
-                                         v
-                                     decomp-buka-2003 (you are here)
-                                         |
-                 +-----------------------+---------+
-                 |                                 |
-                 v                                 v
-         source-buka-2003                  classic-buka-2003
-                 |
-      +----------+------------+
-      |                       |
-      v                       v
-  source-te                  port ------------------> port-te
+decomp-buka-2003 (you are here)
+    |
+    | export
+    v
+source-buka-2003
+    |
+    | merge
+    v
+engine-buka-2003 --merge--> engine-te
+    |
+    | merge
+    v
+new-world ---------merge--> new-world-te
 ```
 
-- [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0#branches) — Win95 1.0 `HEROES.EXE` (Feb 1996)
-- [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1#branches) — Win95 1.1 `HEROES.EXE` (May 1996)
-- [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2#branches) — Win95 1.2 `HEROESW.EXE` (Aug 1997), VC4.1
-- [`source-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0#branches) — Clean source, Win95 1.0
-- [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches) — Buka 2003 game and editor, byte-identical
-- [`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003#branches) — Clean source, Buka 2003 (ru/en)
-- [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003#branches) — Reading view, UTF-8 Russian
-- [`source-te`](https://github.com/sushi-shi/homm1-decomp/tree/source-te#branches) — Tournament Edition on the source
-- [`port`](https://github.com/sushi-shi/homm1-decomp/tree/port#branches) — Native port: Linux, Windows, browser
-- [`port-te`](https://github.com/sushi-shi/homm1-decomp/tree/port-te#branches) — Tournament Edition on the port
+| Branch | Contents |
+| --- | --- |
+| `decomp-buka-2003` | The reconstruction of the Buka 2003 game and editor, its evidence and tools |
+| [`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003) | The same source without the matching tools, in Russian and English, generated from this branch |
+| [`engine-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/engine-buka-2003) | Small C++ improvements and optional bug fixes. The game plays the same, and saves and maps stay compatible. |
+| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Large refactors and the native game for Linux, Windows and the browser |
+| [`engine-te`](https://github.com/sushi-shi/homm1-decomp/tree/engine-te) | The Tournament Edition for Windows |
+| [`new-world-te`](https://github.com/sushi-shi/homm1-decomp/tree/new-world-te) | The Tournament Edition on the native game |
+| [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0) | Win95 1.0, February 1996, and [its generated source](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0) |
+| [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1) | Win95 1.1, May 1996 |
+| [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2) | Win95 1.2, August 1997 |
+| [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003) | The generated source with the Russian text written out, for reading only |
+
+A fix made here reaches the other branches in the order of the drawing.
+[How changes move between branches](docs/tooling/ripple.md)
 
 ## Quickstart
 
@@ -99,8 +100,9 @@ Buka 2003; what Buka changed is in [Buka 2003 changes](docs/versions/buka-2003.m
 
 ## Documentation
 
-- [Matching tooling](docs/tooling.md), [command map](docs/tooling-map.md) and
-  [repository workflow](docs/workflow.md)
+- [Matching tooling](docs/tooling.md), [command map](docs/tooling-map.md),
+  [repository workflow](docs/workflow.md) and
+  [changes between branches](docs/tooling/ripple.md)
 - [Other builds](docs/builds.md) and [playing the build](docs/play.md)
 - [Rust tools](tools/README.md), including a byte-exact port of the game's
   LZHUF save-transfer codec
