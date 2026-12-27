@@ -398,7 +398,7 @@ shows up in the measuring commands above.
   requires them. Replacing them with `break`, `else if` or nothing breaks an
   exact match, because VC6 `/Od` emits a `jmp` for every `goto`; each site was
   also tried as `break` and `continue`, and none compiles identically
-  ([classes](docs/reconstruction-debt.md)).
+  ([classes](#categories)).
 - Review dead locals: **116** never-read locals. Each of the 75 without
   an initializer was removed alone, and every removal changes its function's
   frame. The 41 with an initializer emit retail stores.
@@ -409,12 +409,12 @@ shows up in the measuring commands above.
   wrong declared type are gone, including the `void*` Win32 handles, which are
   now `STRICT`, and so are the 168 that restated the conversion an assignment,
   initialization, argument, return or arithmetic operand already performs; the
-  remaining classes are listed in the [debt notes](docs/reconstruction-debt.md).
+  remaining classes are listed [above](#categories).
 - Review unions: **8 definitions**, each one shared storage with typed
   readers; varargs: **1 function** (`nb_sess`), standard `va_arg` with no
   argument-address walking.
-- Enum-domain review ([ledger](config/reviews/enum-reuse.tsv),
-  [notes](docs/enum-reuse.md)): **403** starting blocks reviewed (67
+- Enum-domain review ([ledger](../config/reviews/enum-reuse.tsv),
+  [notes](enum-reuse.md)): **403** starting blocks reviewed (67
   canonical, 288 retained, 48 merged); **98** members merged into shared
   domains and **43** unused members retired; **168** cross-domain value
   collisions remain, each with a reviewed reason.

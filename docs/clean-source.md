@@ -160,7 +160,7 @@ editor's profiles and `HOMM1_EDITOR`) against `build/editor/objdiff/base`.
   defines a function behind frame-slot aliases. Without the `#line` pins,
   those assertions carry their own line numbers and file names; without the
   aliases, the locals take their readable spellings' `/Od` slots. Currently
-  36 of 68 game units and 20 of 39 editor units are identical
+  34 of 68 game units and 20 of 39 editor units are identical
   (`differences.tsv` lists the rest).
 - **Resources.** `Heroes.rc` and `Editor.rc` of the source tree must compile
   to their retail programs' payloads (`homm1.tool.rc`).
