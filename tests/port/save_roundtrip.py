@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Loads the shipped saved game in the real program and saves it again.
 
-    save_roundtrip.py HEROES_BINARY [--disk-full]
+    save_roundtrip.py HEROES_BINARY [--disk-full | --no-file] [--fixed]
 
-With --disk-full the temporary save points to /dev/full. The game must keep\nrunning after reporting the error and leave the old save intact.\n\nNeeds $HOMM1_DATA (the game folder); without it the test is
+With --disk-full the temporary save points to /dev/full: the file is created,
+but nothing can be written. The game must keep running and leave the old save
+intact. With --no-file the save cannot be created. The original ends then, and
+so does the game; built with HOMM1_FIX_BUGS (--fixed) it reports the error and
+keeps running. The old save stays in both.
+
+Needs $HOMM1_DATA (the game folder); without it the test is
 skipped (exit 77). The game folder is copied to a temporary folder first.
 A script of clicks (HOMM1_INPUT_REPLAY) opens the load screen, loads
 GAMES\\________.GM1, opens the file options and saves over it. The new file
@@ -47,6 +53,8 @@ def run(binary: Path, root: Path, shot: Path | None = None) -> None:
 def main() -> int:
     binary = Path(sys.argv[1]).resolve()
     disk_full = "--disk-full" in sys.argv[2:]
+    no_file = "--no-file" in sys.argv[2:]
+    fixed = "--fixed" in sys.argv[2:]
     if disk_full and not Path("/dev/full").exists():
         print("skipped: needs /dev/full")
         return 77
@@ -60,13 +68,22 @@ def main() -> int:
         games = next(p for p in root.iterdir() if p.name.upper() == "GAMES")
         save = next(p for p in games.iterdir() if p.name.upper() == SAVE)
         original = save.read_bytes()
-        if disk_full:
-            save.with_name(save.name + ".partial").symlink_to("/dev/full")
+        if disk_full or no_file:
+            temporary = save.with_name(save.name + ".partial")
+            if disk_full:
+                temporary.symlink_to("/dev/full")
+            else:
+                temporary.mkdir()    # no file can be created under this name
             shot = root.parent / "after.bmp"
             run(binary, root, shot)
-            if not shot.exists() or save.read_bytes() != original:
-                print("the game stopped or the old save changed after a failed write")
+            if save.read_bytes() != original:
+                print("the old save changed after a failed write")
                 return 1
+            goes_on = disk_full or fixed
+            if shot.exists() != goes_on:
+                print("the game stopped" if goes_on else "the game went on without its save")
+                return 1
+            print(f"ok: the game {'went on' if goes_on else 'ended'} and the old save is intact")
             return 0
         run(binary, root)
         saved = save.read_bytes()

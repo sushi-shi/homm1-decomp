@@ -1,5 +1,7 @@
-// Regression tests for the retail out-of-bounds defects fixed in the shared
-// game units (docs/port/divergences.md). The test links the native game
+// Regression tests for the original's defects in the shared game units: those
+// that are always corrected (docs/port/divergences.md) and, with the outcome
+// that HOMM1_FIX_BUGS chooses, the optional fixes (docs/optional-fixes.md).
+// Without the switch those cases expect what the original did. The test links the native game
 // without its entry point and starts it headless (SDL's dummy drivers) on
 // the game data, like editor_maps_test. Most cases matter most under the
 // sanitizers (ctest in a -DHOMM1_SANITIZERS=ON build), where the original
@@ -37,11 +39,18 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 bool KBStartHost(const char* dataRoot, const char* gameArguments, i32 fullScreen);
 
 namespace {
+
+#if HOMM1_FIX_BUGS
+const bool kFixBugs = true;
+#else
+const bool kFixBugs = false;
+#endif
 
 int gFailures = 0;
 
@@ -92,9 +101,11 @@ void ObeliskValueWithoutUltimate() {
     gGame->m_ultimateArtifactId = saved;
 }
 
-// A site on the top rows put its owner's flag outside the grid.
-void MineFlagOnTopRow() {
-    u8 before[sizeof(gGame->m_map)];
+// The flag of a site on the top rows has no place above the map. The original
+// put it at the bottom of the column to the left. For a site in the first
+// column there is no such cell; it wrote before the grid.
+void MineFlagOutsideTheMap() {
+    static mapCell before[MAP_CELL_GRID_SIZE][MAP_CELL_GRID_SIZE];
     memcpy(before, gGame->m_map, sizeof(before));
     i8 slot = GAME_MINE_COUNT - 1;
     mineRecord saved = gGame->m_mines[slot];
@@ -103,9 +114,106 @@ void MineFlagOnTopRow() {
     gGame->m_mines[slot].type = RESOURCE_MERCURY;
     gGame->ClaimMine(slot, 0);
     Expect(gGame->m_mineOwners[slot] == 0, "a mine on row 1 is claimed");
-    Expect(memcmp(before, gGame->m_map, sizeof(before)) == 0, "its flag is not written outside the map");
+    mapCell& wrapped = gGame->m_map[39][MAP_CELL_GRID_SIZE - 1];
+    if (kFixBugs) {
+        Expect(memcmp(before, gGame->m_map, sizeof(before)) == 0, "its flag is not drawn");
+    } else {
+        Expect((wrapped.m_flags & MAP_CELL_OVERLAY_EXTRA) != 0,
+               "original: its flag is at the bottom of the column to the left");
+        wrapped = before[39][MAP_CELL_GRID_SIZE - 1];
+        Expect(memcmp(before, gGame->m_map, sizeof(before)) == 0, "original: and nowhere else");
+    }
+    gGame->m_mines[slot].x = 0;
+    gGame->ClaimMine(slot, 0);
+    Expect(memcmp(before, gGame->m_map, sizeof(before)) == 0, "a flag before the first column is not written");
     gGame->m_mines[slot] = saved;
     gGame->m_mineOwners[slot] = GAME_PLAYER_NONE;
+}
+
+// The campaign scenarios against the lords have heroes on the map, and player 0
+// gets a starting hero. The original drew it among all heroes of its class,
+// those on the map included.
+void StartingHeroAmongTheLords() {
+    int games = 0;
+    int taken = 0;
+    for (int scenario = CAMPAIGN_SCENARIO_LORD_FIRST; scenario <= CAMPAIGN_SCENARIO_LORD_LAST; scenario++) {
+        for (u32 seed = 1; seed <= 25; seed++) {
+            srand(seed);
+            gNumHumanPlayers = 1;
+            gHumanPlayer[0] = 1;
+            gGame->InitEntireCampaign(1);
+            gGame->m_campaignScenario = scenario;
+            gGame->InitCampaignMap(scenario, 0);
+            games++;
+            taken += gGame->m_heroOwners[gGame->m_players[0].m_heroIds[0]] != 0;
+        }
+    }
+    std::printf("in %d of %d games the starting hero is a lord's\n", taken, games);
+    if (kFixBugs)
+        Expect(taken == 0, "the starting hero is none of those on the map");
+    else
+        Expect(taken > 0, "original: the starting hero can be one of the lord's");
+}
+
+// The adventure screen of a new game.
+void EnterAdventure() {
+    gGameInitialized = 1;
+    gInCheckEndGame = 1;
+    gMapX = 0;
+    gMapY = 0;
+    if (gExec->AddManager(gAdvManager, BASE_MANAGER_PRIORITY_UNASSIGNED))
+        std::_Exit(1);
+}
+
+// Town Gate without a town: the original went on after its message with the
+// byte before the town list, 0, as the number of the town.
+void TownGateWithoutTowns() {
+    hero* caster = gGame->GetHero(gCurPlayerData->m_currentHero);
+    i8 towns = gCurPlayerData->m_townCount;
+    i8 page = gCurPlayerData->m_townLocatorPage;
+    town& first = gGame->m_castleRecs[0];
+    first.m_occupyingHeroId = TOWN_OCCUPYING_HERO_NONE;
+    caster->m_x = first.m_x > 36 ? 10 : 60;
+    caster->m_y = 36;
+    caster->m_locationType = 0;
+    caster->m_locationMetadata = 0;
+    gAdvManager->m_mapOriginX = caster->m_x - ADVMGR_VIEW_CENTER;
+    gAdvManager->m_mapOriginY = caster->m_y - ADVMGR_VIEW_CENTER;
+    i8 x = caster->m_x;
+    gCurPlayerData->m_townCount = 0;
+    gCurPlayerData->m_townLocatorPage = 0;
+    gAdvManager->TownGate();
+    if (kFixBugs)
+        Expect(caster->m_x == x && first.m_occupyingHeroId == TOWN_OCCUPYING_HERO_NONE,
+               "Town Gate without a town leaves the hero there");
+    else
+        Expect(caster->m_x == first.m_x && caster->m_y == first.m_y && first.m_occupyingHeroId == caster->m_id,
+               "original: Town Gate without a town leads to the first town of the map");
+    gCurPlayerData->m_townCount = towns;
+    gCurPlayerData->m_townLocatorPage = page;
+}
+
+// A computer player's teleport that nobody watches: the view, which decides
+// where the hero is put down, stayed where it was.
+void TeleportOutOfSight() {
+    hero* caster = gGame->GetHero(gCurPlayerData->m_currentHero);
+    i8 blackout = gConfig.blackoutComputer;
+    gConfig.blackoutComputer = 1;
+    gHumanPlayer[gCurPlayer] = 0;
+    caster->m_locationType = 0;
+    gAdvManager->m_mapOriginX = 20 - ADVMGR_VIEW_CENTER;
+    gAdvManager->m_mapOriginY = 20 - ADVMGR_VIEW_CENTER;
+    gAdvManager->TeleportTo(50, 45, 0);
+    bool followed = gAdvManager->m_mapOriginX == 50 - ADVMGR_VIEW_CENTER
+                    && gAdvManager->m_mapOriginY == 45 - ADVMGR_VIEW_CENTER;
+    bool stayed = gAdvManager->m_mapOriginX == 20 - ADVMGR_VIEW_CENTER
+                  && gAdvManager->m_mapOriginY == 20 - ADVMGR_VIEW_CENTER;
+    if (kFixBugs)
+        Expect(followed, "the view follows a teleport out of sight");
+    else
+        Expect(stayed, "original: a teleport out of sight does not move the view");
+    gHumanPlayer[gCurPlayer] = 1;
+    gConfig.blackoutComputer = blackout;
 }
 
 // BuildPath followed a stale route out of the grid and kept its steps.
@@ -172,6 +280,12 @@ void LongWords() {
     Expect(small->LineLength(sentence, 40) >= 3, "a long word inside a sentence is broken");
     small->DrawBoundedString(word, 10, 10, 40, 60, 0, 0);
     Expect(true, "a long word is drawn in a bounded box");
+    // Without the fix this does not return, as in the original.
+    if (kFixBugs) {
+        char lines2[] = "one\ntwo";
+        char joined[] = "onetwo";
+        Expect(small->LineWidth(lines2) == small->LineWidth(joined), "the widths of two lines are added up");
+    }
     gResourceManager->Dispose(small);
 }
 
@@ -195,18 +309,31 @@ int main() {
     if (mkdtemp(config.data()) == nullptr)
         return 1;
     setenv("HOMM1_CONFIG", config.c_str(), 1);
+    // Every message is answered with a key.
+    std::string replay = config + "/answers.replay";
+    std::ofstream answers(replay);
+    for (int i = 0; i < 600; i++)
+        answers << (i == 0 ? "200" : "+200") << " key enter\n";
+    answers.close();
+    setenv("HOMM1_INPUT_REPLAY", replay.c_str(), 1);
+    setenv("HOMM1_TIME_SCALE", "20", 0);
     if (!KBStartHost(data, "/I0", 0))
         return 1;
     StartGame();
     NewGame("AES31000.MAP");
     SpellBookKeepsBoatTable();
     ObeliskValueWithoutUltimate();
-    MineFlagOnTopRow();
+    MineFlagOutsideTheMap();
     RouteLeavingTheGrid();
     MapChecks();
     WeekWithAbsentPlayers();
     CampaignCrests();
     LongWords();
+    StartingHeroAmongTheLords();
+    NewGame("AES31000.MAP");
+    EnterAdventure();
+    TownGateWithoutTowns();
+    TeleportOutOfSight();
     std::error_code error;
     std::filesystem::remove_all(config, error);
     if (error)

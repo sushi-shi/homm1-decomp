@@ -74,6 +74,14 @@ add_test(NAME save_diskfull
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/save_roundtrip.py $<TARGET_FILE:homm1> --disk-full)
 set_tests_properties(save_diskfull PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400)
 
+# Tests that run the program are told which of the two settings it has.
+set(HOMM1_TEST_SETTING $<$<BOOL:${HOMM1_FIX_BUGS}>:--fixed>)
+add_test(NAME save_nofile
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/save_roundtrip.py $<TARGET_FILE:homm1> --no-file
+    ${HOMM1_TEST_SETTING}
+  COMMAND_EXPAND_LISTS)
+set_tests_properties(save_nofile PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400)
+
 # Every shipped map through the editor's reader and writer (needs HOMM1_DATA).
 add_executable(editor_maps_test editor_maps_test.cpp)
 target_link_libraries(editor_maps_test PRIVATE homm1_editor_units)
