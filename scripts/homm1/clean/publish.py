@@ -1,8 +1,8 @@
-"""Publish the generated tree as a single-commit snapshot branch (kf1 `655774b2`).
+"""Publish the generated tree as a commit on its generated branch.
 
-The branch always holds exactly one root commit: master's history is not
-imported, and regeneration replaces the snapshot rather than stacking on it.
-Provenance lives in the commit message. The commit is assembled with Git
+Each export goes on top of the last one, so the branch only moves forward. The
+source branch's own history is not imported. Provenance lives in the commit
+message. The commit is assembled with Git
 plumbing in a private index, so no worktree is touched; publication refuses a
 branch checked out anywhere and any existing branch whose tip `homm1 clean` did
 not generate. Nothing is pushed.
@@ -20,14 +20,14 @@ from homm1.clean.run import PROVENANCE, git
 
 
 def publish(repo: Path, files: dict[str, bytes], commit: str, branch: str) -> str:
-    """Point `branch` at a root commit holding exactly `files`; return its id."""
+    """Commit exactly `files` on top of `branch`; return its new tip."""
     git(repo, "check-ref-format", "--branch", branch)
     ref = f"refs/heads/{branch}"
     for entry in git(repo, "worktree", "list", "--porcelain").split("\n\n"):
         lines = entry.splitlines()
         if f"branch {ref}" in lines:
             raise ValueError(f"{branch}: checked out at {lines[0].removeprefix('worktree ')}; "
-                             "publication never rewrites a checked-out branch")
+                             "publication never moves a checked-out branch")
     found = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet", ref],
                            capture_output=True, text=True)
     tip = found.stdout.strip() if found.returncode == 0 else None
@@ -46,13 +46,13 @@ def publish(repo: Path, files: dict[str, bytes], commit: str, branch: str) -> st
                        input="".join(entries), text=True, env=env, check=True)
         tree = git(repo, "write-tree", env=env)
 
-    if tip and len(git(repo, "rev-list", "--parents", "-1", tip).split()) == 1 \
-            and git(repo, "rev-parse", f"{tip}^{{tree}}") == tree \
+    if tip and git(repo, "rev-parse", f"{tip}^{{tree}}") == tree \
             and f"Source-Commit: {commit}" in git(repo, "log", "-1", "--format=%B", tip).splitlines():
         return tip                                    # identical regeneration: no-op
     message = (f"{branch}: generated from {commit[:12]}\n\n"
                f"{PROVENANCE}\nSource-Commit: {commit}\n")
-    new_tip = git(repo, "commit-tree", tree, "-m", message)
+    parent = ["-p", tip] if tip else []
+    new_tip = git(repo, "commit-tree", tree, *parent, "-m", message)
     git(repo, "update-ref", "-m", f"homm1 clean: {branch}", ref, new_tip,
         tip or "0" * 40)
     return new_tip

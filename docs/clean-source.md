@@ -1,7 +1,7 @@
 # Generated source branch
 
 `homm1 clean` derives a clean, buildable source tree from committed `HEAD` and
-can publish it as a local single-commit branch. The port follows HoMM2 Buka's
+can publish it as a local branch. The port follows HoMM2 Buka's
 `homm2 clean` and kf1's `kf clean`; see [tooling inheritance](tooling-inheritance.md).
 
 ```sh
@@ -74,13 +74,12 @@ match claim. The game has not been run from the generated executable here.
 
 ## Publication
 
-`--publish [BRANCH]` (default `source-win95-1.0`) writes the tree as one root
-commit through a private Git index, so no worktree changes. The message records
-`Generated-By: homm1 clean` and `Source-Commit:`. Regeneration replaces the
-snapshot. An identical regeneration from the same commit is a no-op. The command
+`--publish [BRANCH]` (default `source-win95-1.0`) commits the tree through a
+private Git index, so no worktree changes. The message records
+`Generated-By: homm1 clean` and `Source-Commit:`. Each export goes on top of the
+last one. An identical regeneration from the same commit is a no-op. The command
 refuses a branch checked out in any worktree and a branch whose tip it did not
-generate. It never pushes; update a remote with an explicit
-`--force-with-lease=<branch>:<expected tip>`.
+generate. It never pushes; the result is a fast-forward.
 
 ## Standalone build
 

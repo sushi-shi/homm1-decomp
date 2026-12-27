@@ -185,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="build the tree with the pinned VC4 toolchain and compare "
                              "it with the matching build")
     parser.add_argument("--publish", metavar="BRANCH", nargs="?", const=DEFAULT_BRANCH,
-                        help=f"commit the tree as a single-commit snapshot branch "
+                        help=f"commit the tree on top of a generated branch "
                              f"(default: {DEFAULT_BRANCH}); local only, never pushed")
     args = parser.parse_args(argv)
     try:
