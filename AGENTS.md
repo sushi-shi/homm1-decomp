@@ -38,8 +38,8 @@ There is no test suite here: `new-world` and `new-world-te` carry the tests.
 
 ## Branch rules
 
-- The edition's own changes, its bug fixes among them (`docs/te/changes.tsv`),
-  are always on.
+- The changes in `docs/te/changes.tsv` are always on, unless their note names
+  `HOMM1_FIX_BUGS`.
 - `engine-buka-2003` and `new-world` keep the original's other bugs unless they
   are built with `HOMM1_FIX_BUGS`. This branch and `new-world-te` turn it on by
   default. A new fix that is not part of the edition goes to `engine-buka-2003`,

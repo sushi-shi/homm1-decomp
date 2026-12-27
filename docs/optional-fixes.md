@@ -7,7 +7,9 @@ these bugs of the original.
 The Tournament Edition fixes more bugs. Those fixes are part of the edition and
 are always on. The [catalogue](te/catalogue.md) describes them, for example the
 boats at an occupied dock (`TE-FIX-1`, `TE-FIX-2`) and the letters of mines
-(`TE-FIX-8`).
+(`TE-FIX-8`). This project's own additions to it, the `BUG` rows of its
+[list of changes](te/changes.tsv), are always on too, but for `BUG-ADV-6`,
+`BUG-ADV-8`, `BUG-EDT-6` and a part of `BUG-ENG-1`, which are below.
 
 ```sh
 nix develop -c python3 build.py --target all                                     # with the fixes
