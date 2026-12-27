@@ -1,13 +1,85 @@
 # homm1-decomp
 
-> **The decompilation is complete.** Every function of both programs matches,
-> and `HEROES.EXE` and `EDITOR.EXE` rebuild byte-identical to retail.
+This repository reconstructs the C++ source of Heroes of Might and Magic from
+the released Windows programs. This branch, `decomp-buka-2003`, has the last
+release, which Buka made for Russia in 2003. Built with the original compiler,
+the game and its scenario editor are identical to the released programs, byte
+for byte.
 
-C++ reconstruction of **Heroes of Might and Magic — Buka 2003** (`HEROES.EXE`
-and the scenario editor `EDITOR.EXE`), built with the original Visual C++ 6.0
-SP5 toolchain under Wine. Text lives in per-language catalogs (Russian and
-English). Retail bytes are authoritative. Supply your own executables and game
-assets.
+The branch has the source with the original addresses, the evidence behind it
+and the tools that compare it with the originals.
+
+**To read or build the original game, use
+[`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003).
+To play it on Linux, on today's Windows or in the browser, use
+[`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world).**
+
+You need your own copies of the original programs. The repository contains no
+game files.
+
+## Branches
+
+| Branch | Contents |
+| --- | --- |
+| `decomp-buka-2003` | The reconstruction, its evidence and tools |
+| [`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003) | The same source without the tools, generated from this branch. Builds in Russian and English. |
+| [`engine-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/engine-buka-2003) | Small C++ improvements and optional bug fixes. The game plays the same, and saves and maps stay compatible. |
+| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Large refactors and the game for Linux, Windows and the browser |
+| [`engine-te`](https://github.com/sushi-shi/homm1-decomp/tree/engine-te) | The Tournament Edition for Windows, on the engine branch |
+| [`new-world-te`](https://github.com/sushi-shi/homm1-decomp/tree/new-world-te) | The Tournament Edition on `new-world` |
+| [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003) | The generated source with the Russian text written out in it |
+| [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0) | The first Windows release, February 1996, and [its generated source](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0) |
+| [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1) | Win95 1.1, May 1996 |
+| [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2) | Win95 1.2, August 1997 |
+
+The first four are merged in that order, so a fix made here reaches the others.
+[How changes move between branches](docs/tooling/ripple.md)
+
+## Getting started
+
+You need [Nix](https://nixos.org/download) with flakes enabled and these files
+from the Buka release:
+
+| Option of `homm1 init` | File |
+| --- | --- |
+| `--exe` | `HEROES.EXE` |
+| `--editor-exe` | `EDITOR.EXE` |
+
+```sh
+nix develop .#build
+homm1 init --exe /path/to/HEROES.EXE --editor-exe /path/to/EDITOR.EXE
+homm1 toolchain install     # downloads the compiler
+homm1 tool wine --init
+```
+
+Then build both programs and compare them with yours:
+
+```sh
+homm1 build
+homm1 build verify
+```
+
+The second command runs every check. One of them compares both linked programs
+with the originals byte for byte. Everything the tools write is in `build/`,
+which Git ignores.
+
+`homm1 play --game /path/to/game-or-cd.iso` runs the built game.
+[More about playing it](docs/play.md)
+
+## Working on a function
+
+Every function has a claim such as `VA(0x0046b6aa, ...)` with the address of the
+original, and every one matches. To look at one, change its source and see
+whether it still does:
+
+```sh
+homm1 sema disasm 0x0006b6aa      # the original machine code
+homm1 match BASE/MOUSEMGR         # compile src/BASE/MOUSEMGR.cpp and score it
+homm1 walls diagnose 0x0046b6aa   # what differs
+homm1 verify status               # all scores
+```
+
+The rules for the source are in [AGENTS.md](AGENTS.md).
 
 <!-- match-score:start -->
 ## Match status
@@ -37,79 +109,31 @@ _CUR / MAX / HIST: 1,057 / 1,057 / 1,057 exact &middot; 100.00% / 100.00% / 100.
 | `SOURCE` |     3 |   69 / 69 (100.0%) | 100.0% |
 <!-- match-score:end -->
 
-## Branches
-
-```text
-decomp-buka-2003 (you are here)
-    |
-    | export
-    v
-source-buka-2003
-    |
-    | merge
-    v
-engine-buka-2003 --merge--> engine-te
-    |
-    | merge
-    v
-new-world ---------merge--> new-world-te
-```
-
-| Branch | Contents |
-| --- | --- |
-| `decomp-buka-2003` | The reconstruction of the Buka 2003 game and editor, its evidence and tools |
-| [`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003) | The same source without the matching tools, in Russian and English, generated from this branch |
-| [`engine-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/engine-buka-2003) | Small C++ improvements and optional bug fixes. The game plays the same, and saves and maps stay compatible. |
-| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Large refactors and the native game for Linux, Windows and the browser |
-| [`engine-te`](https://github.com/sushi-shi/homm1-decomp/tree/engine-te) | The Tournament Edition for Windows |
-| [`new-world-te`](https://github.com/sushi-shi/homm1-decomp/tree/new-world-te) | The Tournament Edition on the native game |
-| [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0) | Win95 1.0, February 1996, and [its generated source](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0) |
-| [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1) | Win95 1.1, May 1996 |
-| [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2) | Win95 1.2, August 1997 |
-| [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003) | The generated source with the Russian text written out, for reading only |
-
-A fix made here reaches the other branches in the order of the drawing.
-[How changes move between branches](docs/tooling/ripple.md)
-
-## Quickstart
-
-With Nix flakes enabled, run from the repository root. `homm1 build` compiles
-and links both programs; `homm1 build verify` checks every gate, including the
-byte-for-byte comparison of both linked executables with retail:
-
-```sh
-nix develop .#build
-homm1 init --exe /path/to/HEROES.EXE
-homm1 toolchain install
-homm1 tool wine --init
-homm1 build
-homm1 build verify
-homm1 match BASE/MOUSEMGR
-homm1 verify status
-homm1 play --game /path/to/game-or-cd.iso   # optional: run the rebuilt game
-```
-
-The editor is supplied with `init --editor-exe /path/to/EDITOR.EXE`. Retail
-inputs, the toolchain, Wine state and generated reports stay in ignored
-`build/`.
-
-## Versions
-
-The [version lineage](docs/versions/README.md) runs Win95 1.0 → 1.1 → 1.2 →
-Buka 2003; what Buka changed is in [Buka 2003 changes](docs/versions/buka-2003.md).
-
 ## Documentation
 
-- [Matching tooling](docs/tooling.md), [command map](docs/tooling-map.md),
-  [repository workflow](docs/workflow.md) and
-  [changes between branches](docs/tooling/ripple.md)
-- [Other builds](docs/builds.md) and [playing the build](docs/play.md)
-- [Rust tools](tools/README.md), including a byte-exact port of the game's
-  LZHUF save-transfer codec
-- [Documentation index](docs/README.md); contributor rules and verification
-  commands are in [AGENTS.md](AGENTS.md)
+- [All pages](docs/README.md)
+- [What each release changed](docs/versions/README.md), and
+  [what Buka changed](docs/versions/buka-2003.md)
+- [Matching tools](docs/tooling.md), [all commands](docs/tooling-map.md) and the
+  [repository's own checks](docs/workflow.md)
+- [Text and translations](docs/localization.md)
+- [The Rust tools](tools/README.md), among them a port of the compression the
+  game uses to send saves
+
+## Pinned executables
+
+The tools accept only these versions and check size and SHA-256, which are in
+[config/retail/targets.json](config/retail/targets.json).
+
+| File | Version | Compiler |
+| --- | --- | --- |
+| `HEROES.EXE` | Buka, Russian, April 2003 | Visual C++ 6.0 SP5 |
+| `EDITOR.EXE` | The scenario editor of the same release, February 2003 | Visual C++ 6.0 SP5 |
+
+[Other releases](docs/builds.md) are described but not used here.
 
 ## License
 
-Project-authored source and tooling use [CC0 1.0](LICENSE). Dependencies retain
-their own terms; retail inputs, compiler binaries and game assets are excluded.
+The project's own source and tools are [CC0 1.0](LICENSE). Files with their own
+notices, such as those in `vendor/`, keep their terms. The original programs,
+the compilers and the game's data are not covered.
