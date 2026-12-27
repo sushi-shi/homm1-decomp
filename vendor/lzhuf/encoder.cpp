@@ -305,6 +305,11 @@ i32 DecodeData(char *destination, char *source)
     memcpy(son, initialSon, sizeof(son));
     memcpy(freq, initialFrequency, sizeof(freq));
     memcpy(prnt, initialParent, sizeof(prnt));
+#if HOMM1_FIX_BUGS
+    // EncodeData starts from spaces and refers to them. Otherwise this starts
+    // from what the last packing left, or from zeros.
+    memset(text_buf, ' ', WINDOW_SIZE - LOOK_AHEAD);
+#endif
     decodeLen = size;
     outputPos = destination;
     Decode();

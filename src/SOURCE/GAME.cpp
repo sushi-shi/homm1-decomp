@@ -450,8 +450,17 @@ i16 game::SaveGame(char* filename, b8 generateName) {
             strcpy(gGame->m_saveName, filename);
     }
     outFile = open(savePath, O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, S_IWRITE);
-    if (outFile == FILE_DESCRIPTOR_INVALID)
+    if (outFile == FILE_DESCRIPTOR_INVALID) {
+#if HOMM1_FIX_BUGS
+        // Other players wait for the network file, so without it the game ends.
+        if (stricmp(genName, "REMOTE.GAM")) {
+            sprintf(gText, localization::Tr("file.open.failed"), savePath);
+            NormalDialog(gText, NORMAL_DIALOG_TYPE_OK);
+            return 0;
+        }
+#endif
         FileError(savePath);
+    }
     WRITE_FILE_VALUE(outFile, gIAmGreatest);
     write(outFile, this, 2);
     WRITE_FILE_VALUE(outFile, gMonthType);
@@ -1153,6 +1162,22 @@ void game::NewMap(char* mapName) {
     ProcessRandomObjects(true);
     ProcessRandomObjects(false);
     RandomizeEvents();
+#if HOMM1_FIX_BUGS
+    // Take the heroes that stand on the map out of the draws for starting
+    // heroes and taverns below. ProcessOnMapHeroes gives them these owners.
+    if (!m_noMapHeroes) {
+        for (i = 0; i < MAP_CELL_GRID_SIZE; i++) {
+            for (j = 0; j < MAP_CELL_GRID_SIZE; j++) {
+                if ((m_map[i][j].m_triggerType & MAP_TRIGGER_TYPE_MASK) != MAP_FILE_OBJECT_HERO)
+                    continue;
+                mapHeroExtra* placed =
+                    static_cast<mapHeroExtra*>(gMapExtraBlocks[m_map[i][j].m_objectMetadata]);
+                m_heroOwners[placed->heroId] =
+                    placed->owner >= m_playerCount ? m_playerCount - 1 : placed->owner;
+            }
+        }
+    }
+#endif
     m_deadPlayerCount = 0;
     for (i = m_playerCount; i < GAME_PLAYER_COUNT; i++)
         m_playerDead[i] = true;
@@ -1807,6 +1832,8 @@ void game::ClaimTown(i8 townId, i8 player) {
 void game::ClaimMine(i8 mineId, i8 player) {
     i16 frame;
     mapCell* cellPtr;
+    i32 flagX;
+    i32 flagY;
     m_mines[mineId].owner = player;
     m_mineOwners[mineId] = player;
     switch ((m_mines[mineId].type)) {
@@ -1826,20 +1853,30 @@ void game::ClaimMine(i8 mineId, i8 player) {
             frame = 8;
             break;
     }
+    flagX = m_mines[mineId].x;
+    flagY = m_mines[mineId].y;
     switch ((m_mines[mineId].type)) {
         case RESOURCE_MERCURY:
-            cellPtr = &m_map[m_mines[mineId].x][m_mines[mineId].y - 2];
+            flagY -= 2;
             break;
         case MAP_OBJECT_DRAGON_CITY:
-            cellPtr = &m_map[m_mines[mineId].x - 1][m_mines[mineId].y - 3];
+            flagX -= 1;
+            flagY -= 3;
             break;
         case MAP_OBJECT_LIGHTHOUSE:
-            cellPtr = &m_map[m_mines[mineId].x - 2][m_mines[mineId].y];
+            flagX -= 2;
             break;
         default:
-            cellPtr = &m_map[m_mines[mineId].x][m_mines[mineId].y - 1];
+            flagY -= 1;
             break;
     }
+#if HOMM1_FIX_BUGS
+    // Above the map there is no place for the flag. The cell before the top of
+    // a column is the bottom of the column to its left.
+    if (flagX < 0 || flagY < 0)
+        return;
+#endif
+    cellPtr = &m_map[flagX][flagY];
     if (player == GAME_PLAYER_NONE) {
         cellPtr->m_flags ^= MAP_CELL_OVERLAY_EXTRA;
     } else {
@@ -4078,7 +4115,12 @@ b32 game::TransmitSaveGame(i32 remotePlayer, b32 playerExited) {
     dataSize = FileSize(curPathname);
     sendPacket = static_cast<RemotePayload*>(malloc(REMOTE_MESSAGE_SIZE));
     if (REMOTE_SAVE_ENCODED())
+#if HOMM1_FIX_BUGS
+        // A packed save can be longer than the save.
+        mainOutData = static_cast<char*>(malloc(dataSize * 2 + REMOTE_SAVE_BUFFER_EXTRA));
+#else
         mainOutData = static_cast<char*>(malloc(dataSize));
+#endif
     dataObj = static_cast<char*>(malloc(dataSize));
     mainFile = open(curPathname, O_BINARY);
     if (mainFile == FILE_DESCRIPTOR_INVALID)
@@ -4090,7 +4132,13 @@ b32 game::TransmitSaveGame(i32 remotePlayer, b32 playerExited) {
         read(mainFile, dataObj, dataSize);
         close(mainFile);
         if (REMOTE_SAVE_ENCODED())
+#if HOMM1_FIX_BUGS
+            // EncodeData does not count the four bytes with the unpacked size
+            // in front, so without them the last four bytes stay behind.
+            dataSize = EncodeData(mainOutData, dataObj, dataSize) + 4;
+#else
             dataSize = EncodeData(mainOutData, dataObj, dataSize);
+#endif
         else
             mainOutData = dataObj;
 

@@ -126,6 +126,13 @@ i16 HandleCastSpell(struct tag_message& message) {
             }
             break;
         case MESSAGE_LEFT_BUTTON_DOWN:
+#if HOMM1_FIX_BUGS
+            // The target dates from the last move of the pointer, which can be
+            // an earlier spell or battle.
+            if (gSpellTargetHex != ARMY_HEX_INVALID
+                && !gCombatManager->ValidSpellTarget(gCombatManager->m_selectedSpell, gSpellTargetHex))
+                gSpellTargetHex = ARMY_HEX_INVALID;
+#endif
             if (gSpellTargetHex != ARMY_HEX_INVALID) {
                 if (gInTeleportGetDest)
                     gNextActionGridIndex2 = gSpellTargetHex;
