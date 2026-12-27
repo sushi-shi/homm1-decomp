@@ -1,10 +1,64 @@
 # homm1-decomp
 
-C++ reconstruction of **Heroes of Might and Magic** for Windows 95, release 1.1
-(`HEROES.EXE`, New World Computing, May 1996), built with the pinned Visual C++
-4.0 toolchain under Wine. Retail bytes are authoritative; their hashes live in
-[config/retail/targets.json](config/retail/targets.json). Supply your own
-executable and game assets.
+This repository reconstructs the C++ source of Heroes of Might and Magic from
+the released Windows programs. This branch, `decomp-win95-1.1`, has the second
+Windows release, Win95 1.1 of May 1996, built with the original compiler, Visual
+C++ 4.0. It is not finished: some functions do not compile to exactly the
+original code yet. The [scores](#match-status) say how many do.
+
+**To read, build or play the game, start from
+[`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003),
+which is finished.**
+
+You need your own copy of the original program. The repository contains no game
+files.
+
+## Branches
+
+| Branch | Contents |
+| --- | --- |
+| `decomp-win95-1.1` | Win95 1.1: the reconstruction, its evidence and tools |
+| [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0) | Win95 1.0, February 1996 |
+| [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2) | Win95 1.2, August 1997 |
+| [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003) | The Buka edition of 2003. This is where the work goes on. |
+| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | The game for Linux, Windows and the browser, from the Buka edition |
+
+Nothing is merged between the releases. All branches are in the
+[full list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches).
+
+## Getting started
+
+You need [Nix](https://nixos.org/download) with flakes enabled and `HEROES.EXE`
+from Win95 1.1. `EDITOR.EXE`, the scenario editor, is optional.
+
+```sh
+nix develop .#build
+homm1 init --exe /path/to/HEROES.EXE --editor-exe /path/to/EDITOR.EXE
+homm1 toolchain install     # downloads the compiler
+homm1 tool wine --init
+homm1 build
+```
+
+This compiles the game and compares every function with yours. Everything the
+tools write is in `build/`, which Git ignores.
+
+`homm1 play --data /path/to/HEROES` runs the built game with the data of an
+installed one. [More about playing it](docs/play.md)
+
+## Working on a function
+
+Most functions have a claim such as `VA(0x00476db0, ...)` with the address of
+the original. To compare one with the original, change its source and compile
+its file:
+
+```sh
+homm1 sema disasm 0x00076db0      # the original machine code
+homm1 match BASE/MOUSEMGR         # compile src/BASE/MOUSEMGR.cpp and score it
+homm1 walls diagnose 0x00476db0   # what still differs
+homm1 verify status               # all scores
+```
+
+The full method is in [AGENTS.md](AGENTS.md).
 
 <!-- match-score:start -->
 ## Match status
@@ -24,47 +78,28 @@ _Comparison mode: strict data references._
 _CUR / MAX / HIST: 950 / 950 / 950 exact &middot; 99.86% / 99.86% / 99.86% fuzzy (defined in AGENTS.md). Totals cover every in-`.text` reconstruction target; generated and library code is excluded._
 <!-- match-score:end -->
 
-## Branches
-
-This branch, `decomp-win95-1.1`, reconstructs the Win95 1.1 release.
-The other releases, the finished Buka 2003 reconstruction and the versions to
-play are in the [branch list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches).
-
-## Quickstart
-
-With Nix flakes enabled, run from the repository root:
-
-```sh
-nix develop .#build
-homm1 init --exe /path/to/HEROES.EXE
-homm1 toolchain install
-homm1 tool wine --init
-homm1 build
-homm1 match BASE/MOUSEMGR
-homm1 verify status
-homm1 play --data /path/to/HEROES   # optional: run the rebuilt game
-```
-
-The editor is supplied with `init --editor-exe /path/to/EDITOR.EXE`. Retail
-inputs, the toolchain, Wine state and generated reports stay in ignored
-`build/`.
-
-## Versions
-
-Branched from `decomp-win95-1.0` at `f323b279`. [The 1.1 migration](docs/win95-1.1.md)
-records address evidence, behavior changes and validation limits. Win95 1.2
-continues on [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2); see its
-[1.1 → 1.2 changes](https://github.com/sushi-shi/homm1-decomp/blob/decomp-win95-1.2/docs/win95-1.2.md).
-
 ## Documentation
 
-- [Matching tooling](docs/tooling.md), [command map](docs/tooling-map.md) and
-  [repository workflow](docs/workflow.md)
-- [Other builds](docs/builds.md) and [playing the build](docs/play.md)
-- [Documentation index](docs/README.md); contributor rules and verification
-  commands are in [AGENTS.md](AGENTS.md)
+- [All pages](docs/README.md)
+- [What changed since 1.0](docs/win95-1.1.md), and
+  [all releases](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/versions/README.md)
+- [Matching tools](docs/tooling.md), [all commands](docs/tooling-map.md) and the
+  [repository's own checks](docs/workflow.md)
+
+## Pinned executables
+
+The tools accept only these versions and check size and SHA-256, which are in
+[config/retail/targets.json](config/retail/targets.json).
+
+| File | Version | Compiler |
+| --- | --- | --- |
+| `HEROES.EXE` | Win95 1.1, English, May 1996 | Visual C++ 4.0 |
+| `EDITOR.EXE` | The scenario editor of the same release, May 1996 | Visual C++ 4.0 |
+
+[Other releases](docs/builds.md) are described but not used here.
 
 ## License
 
-Project-authored source and tooling use [CC0 1.0](LICENSE). Dependencies retain
-their own terms; retail inputs, compiler binaries and game assets are excluded.
+The project's own source and tools are [CC0 1.0](LICENSE). Files with their own
+notices, such as those in `vendor/`, keep their terms. The original programs,
+the compilers and the game's data are not covered.
