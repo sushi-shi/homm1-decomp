@@ -74,6 +74,11 @@
         # reports would be noise; the build sandbox also blocks LeakSanitizer.
         preCheck = "export ASAN_OPTIONS=detect_leaks=0";
       });
+      # With the optional fixes (docs/optional-fixes.md).
+      fixed = native.overrideAttrs (old: {
+        pname = "homm1-native-fixed";
+        cmakeFlags = old.cmakeFlags ++ [ "-DHOMM1_FIX_BUGS=ON" ];
+      });
       # The installable game: `heroes` and `heroes-editor` on the native
       # programs, with the player's game data laid out in the store when
       # `game` is given (nix/game.nix; README, "Install with a NixOS flake").
@@ -88,7 +93,7 @@
         let
           cfg = config.programs.homm1;
           package = cfg.package.override {
-            inherit (cfg) game locale;
+            inherit (cfg) game locale fixBugs;
             editor = cfg.editor.enable;
           };
         in {
@@ -115,6 +120,11 @@
               default = "ru";
               example = "en";
               description = "Language compiled into the programs (locales/<LANG>.json).";
+            };
+            fixBugs = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Whether to fix the bugs of the original in docs/optional-fixes.md.";
             };
             editor.enable = lib.mkOption {
               type = lib.types.bool;
@@ -156,6 +166,11 @@
           program = "${game}/bin/heroes";
           meta.description = "The native game; HOMM1_GAME=PATH (your Buka 2003 game) on first run";
         };
+        fixed = {
+          type = "app";
+          program = "${game.override { fixBugs = true; }}/bin/heroes";
+          meta.description = "The native game with the optional fixes; HOMM1_GAME=PATH on first run";
+        };
         heroes-editor = {
           type = "app";
           program = "${game}/bin/heroes-editor";
@@ -188,12 +203,12 @@
         };
       };
       packages.${system} = {
-        inherit native sanitized windows;
+        inherit native sanitized fixed windows;
         default = game;
         wasm = wasm.site;
       };
       checks.${system} = {
-        inherit native sanitized windows;
+        inherit native sanitized fixed windows;
         windows-tests = windowsChecks.tests;
         launcher = game;
       };

@@ -8,16 +8,18 @@
 #            it the launchers import $HOMM1_GAME on their first run.
 #   locale   the language compiled into the programs (locales/<LANG>.json).
 #   editor   whether to install the scenario editor.
+#   fixBugs  whether to turn on the optional fixes (docs/optional-fixes.md).
 #
 # Another edition (Tournament Edition) is another set of programs and its own
 # per-user folder: `stateName` keeps the editions' saved games apart.
 { pkgs, native, runner }:
-{ game ? null, locale ? "ru", editor ? true, stateName ? "homm1" }:
+{ game ? null, locale ? "ru", editor ? true, fixBugs ? false, stateName ? "homm1" }:
 let
   inherit (pkgs) lib;
-  programs = if locale == "ru" then native else native.overrideAttrs (old: {
-    pname = "homm1-native-${locale}";
-    cmakeFlags = old.cmakeFlags ++ [ "-DHOMM1_LOCALE=${locale}" ];
+  programs = if locale == "ru" && !fixBugs then native else native.overrideAttrs (old: {
+    pname = "homm1-native-${locale}" + lib.optionalString fixBugs "-fixed";
+    cmakeFlags = old.cmakeFlags
+      ++ [ "-DHOMM1_LOCALE=${locale}" "-DHOMM1_FIX_BUGS=${if fixBugs then "ON" else "OFF"}" ];
   });
   importer = pkgs.writeShellApplication {
     name = "homm1-import";
