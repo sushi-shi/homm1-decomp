@@ -59,9 +59,11 @@ homm1 ripple merge new-world-te --push
 ```
 
 On a conflict, keep the intent of both changes: adapt the incoming fix to the
-hand-edited code in `build/ripple/merge-<key>`. Keep the branch's own
-`README.md` and `AGENTS.md`. Then look for old names in code only that branch
-has, commit there and repeat the same command for the checks and the push.
+hand-edited code in `build/ripple/merge-<key>`. The command keeps the branch's
+own `README.md` and `AGENTS.md` and says when the upstream changed one: look
+whether the change applies there too. Then look for old names in code only that
+branch has, commit there and repeat the same command for the checks and the
+push.
 Never replace a branch with the exported tree.
 
 ## Never

@@ -1,4 +1,4 @@
-"""The "Branches" section that every branch's README has: one drawing, one table.
+"""The first section of every branch's README, "Branches": one drawing, one table.
 
 `homm1 ripple readme` compares the READMEs with it, and `homm1 ripple readme
 BRANCH FILE` writes it into FILE. The names and the table's text come from
@@ -13,8 +13,6 @@ import re
 URL = "https://github.com/sushi-shi/homm1-decomp"
 HEADING = "## Branches"
 HERE = " (you are here)"
-#: The first of these headings that a README has comes after the section.
-FOLLOWS = ("## Getting started", "## Contributing", "## License")
 
 #: The exports and merges in the drawing, by the keys of config/branches.toml.
 DRAWN = {
@@ -84,18 +82,10 @@ def section(graph, here: str) -> str:
         "", "| Branch | Contents |", "| --- | --- |", *rows, ""]) + "\n"
 
 
-def found(readme: str) -> str | None:
-    """The section as `readme` has it."""
-    match = re.search(rf"^{HEADING}\n.*?(?=^## |\Z)", readme, re.M | re.S)
-    return match.group(0) if match else None
-
-
 def applied(readme: str, text: str) -> str:
-    """`readme` with the section `text`, in its place or before the next heading."""
-    old = found(readme)
-    if old is not None:
-        return readme.replace(old, text)
-    for heading in FOLLOWS:
-        if f"\n{heading}\n" in readme:
-            return readme.replace(f"\n{heading}\n", f"\n{text}{heading}\n", 1)
-    raise ValueError(f"no {' or '.join(FOLLOWS)} to put the section before")
+    """`readme` with the section `text` right after the introduction, and nowhere else."""
+    rest = re.sub(rf"^{HEADING}\n.*?(?=^## |\Z)", "", readme, flags=re.M | re.S)
+    first = re.search(r"^## ", rest, re.M)
+    if first is None:
+        raise ValueError("the README has no other section, so its introduction has no end")
+    return rest[:first.start()] + text + rest[first.start():]

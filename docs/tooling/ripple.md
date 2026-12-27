@@ -85,7 +85,9 @@ rename: change `github:sushi-shi/homm1-decomp/port` in a flake to
 | `merge` | source -> engine -> new-world, engine -> te, new-world -> new-world-te | a Git merge of the upstream tip that keeps the downstream edits |
 | `none` | decomp -- Win95 1.0, 1.1 and 1.2, te -- new-world-te | nothing; `status` reports it |
 
-An export or merge edge lists its checks. Each is a command that must succeed
+A merge edge lists the files that describe a branch as `own`: the downstream
+branch keeps its version of them ([merge](#merge)). An export or merge edge
+lists its checks. Each is a command that must succeed
 in a fresh checkout of the result:
 
 ```toml
@@ -200,8 +202,13 @@ be on `origin`; the push is a fast-forward, made only after the checks passed.
 - **Conflict.** Resolve the files in the reported checkout, run `git commit`
   there and repeat the command, which then runs the checks. Keep the intent of
   both sides. If source corrects a comparison that engine has moved into a
-  helper, make the correction in that helper. Keep each branch's own
-  `README.md` and `AGENTS.md`.
+  helper, make the correction in that helper.
+- **Files that describe a branch.** `README.md` and `AGENTS.md` are listed as
+  `own` on every merge edge: the receiving branch keeps its version, also where
+  Git would combine the two without a conflict. The command says when the
+  upstream changed one of them. Carry over by hand what applies. After a merge
+  made without this command, run `git checkout HEAD -- README.md AGENTS.md`
+  before `git commit`.
 - **Renames.** A renaming pass on decomp also reaches code that only the
   downstream branch has, where Git sees no conflict. On `new-world` that is
   `src/PORT`, `src/PLATFORM`, the record codecs, the `*Host.h` headers and the
@@ -213,7 +220,7 @@ be on `origin`; the push is a fast-forward, made only after the checks passed.
 
 ## readme
 
-Every branch's README has the same section "Branches": a drawing of all
+Every branch's README has the same first section, "Branches": a drawing of all
 branches with "(you are here)" beside its own, and a table.
 `scripts/homm1/branch_section.py` makes it from
 [config/branches.toml](../../config/branches.toml).

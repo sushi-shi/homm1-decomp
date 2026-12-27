@@ -11,7 +11,8 @@
 # A branch is `ref = "<branch name>"`, or `planned = true` until it exists.
 # An edge's kind says how its downstream branch takes the upstream's work:
 #   export  generated from the upstream (`homm1 clean --verify --publish`)
-#   merge   merges the upstream tip
+#   merge   merges the upstream tip. `own` lists the files that describe a branch:
+#           the downstream branch keeps its version of them
 #   none    not kept in step by this tool; reported only
 # A check's `run` command must succeed in a fresh checkout of the result.
 
@@ -93,6 +94,7 @@ run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all"]
 from = "source"
 to = "engine"
 kind = "merge"
+own = ["README.md", "AGENTS.md"]
 
 [[edge.check]]
 name = "text catalog"
@@ -114,6 +116,7 @@ run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--fix-
 from = "engine"
 to = "new-world"
 kind = "merge"
+own = ["README.md", "AGENTS.md"]
 
 [[edge.check]]
 name = "text catalog"
@@ -137,6 +140,7 @@ run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all"]
 from = "engine"
 to = "te"
 kind = "merge"
+own = ["README.md", "AGENTS.md"]
 
 [[edge.check]]
 name = "text catalog"
@@ -159,6 +163,7 @@ run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--no-f
 from = "new-world"
 to = "new-world-te"
 kind = "merge"
+own = ["README.md", "AGENTS.md"]
 
 [[edge.check]]
 name = "text catalog"

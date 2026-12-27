@@ -55,6 +55,7 @@ run = ["true"]
 from = "source"
 to = "engine"
 kind = "merge"
+own = ["README.md"]
 [[edge.check]]
 name = "engine build"
 run = ["true"]
@@ -346,6 +347,42 @@ class MergeTests(Repo):
         self.assertEqual(self.merge("engine"), 0)
         self.assertFalse(tree.exists())
 
+    def readmes(self, source, engine):
+        """A README on both branches: `source` changes it after engine made it its own."""
+        lines = "".join(f"{number}\n" for number in range(20))
+        git(self.root, "checkout", "-q", "source-buka-2003")
+        self.commit("A README", {"README.md": lines})
+        git(self.root, "checkout", "-q", "engine-buka-2003")
+        git(self.root, "merge", "-q", "--no-edit", "source-buka-2003")
+        self.commit("A manual engine README", {"README.md": engine(lines)})
+        git(self.root, "checkout", "-q", "source-buka-2003")
+        self.commit("Another README and code", {"README.md": source(lines), "new.cpp": "new\n"})
+        git(self.root, "checkout", "-q", "decomp-buka-2003")
+        log = self.log()
+        self.assertEqual(self.merge("engine", log=log), 0, log.out.text())
+        self.assertEqual(git(self.root, "show", "engine-buka-2003:README.md") + "\n",
+                         engine(lines))
+        self.assertEqual(git(self.root, "show", "engine-buka-2003:new.cpp"), "new")
+        self.assertIn("engine-buka-2003 keeps its own README.md", log.out.text())
+        parents = git(self.root, "rev-list", "--parents", "-1", "engine-buka-2003").split()
+        self.assertEqual(len(parents), 3)
+        self.assertNotIn("Conflicts", git(self.root, "log", "-1", "--format=%B",
+                                          "engine-buka-2003"))
+
+    def test_a_merge_keeps_the_readme_that_git_would_combine(self):
+        self.readmes(lambda lines: lines + "source section\n",
+                     lambda lines: "engine section\n" + lines)
+
+    def test_a_merge_keeps_the_readme_that_conflicts(self):
+        self.readmes(lambda lines: lines.replace("5\n", "source\n"),
+                     lambda lines: lines.replace("5\n", "engine\n"))
+
+    def test_an_unchanged_own_file_is_not_mentioned(self):
+        self.export(self.commit("more", {"src/a.cpp": "a2\n"}), "int y;\n")
+        log = self.log()
+        self.assertEqual(self.merge("engine", log=log), 0)
+        self.assertNotIn("keeps its own", log.out.text())
+
     def test_failed_check_keeps_the_merge_local(self):
         self.export(self.commit("more", {"src/a.cpp": "a2\n"}), "int y;\n")
         before = git(self.origin, "rev-parse", "engine-buka-2003")
@@ -486,6 +523,7 @@ class ConfigTests(unittest.TestCase):
             edge = graph.edge_into(branch, "merge")
             self.assertEqual(edge.up.key, upstream)
             self.assertTrue(edge.checks, branch)
+            self.assertEqual(edge.own, ("README.md", "AGENTS.md"))
 
     def test_the_drawing_has_the_steps_of_the_graph(self):
         graph = ripple.load_file(Path(__file__).resolve().parents[2])
@@ -515,17 +553,18 @@ class ConfigTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         graph = ripple.load_file(root)
         for key, name in {"decomp": "README.md", **ripple.TEMPLATES}.items():
-            self.assertEqual(branch_section.found((root / name).read_text()),
-                             branch_section.section(graph, key),
+            text = (root / name).read_text()
+            self.assertEqual(text, branch_section.applied(text, branch_section.section(graph, key)),
                              f"run `homm1 ripple readme {key} {name}`")
 
-    def test_the_section_is_replaced_or_put_before_contributing(self):
+    def test_the_section_comes_first_and_once(self):
         graph = ripple.load_file(Path(__file__).resolve().parents[2])
         text = branch_section.section(graph, "engine")
-        plain = "# Game\n\n## Build\n\nmake\n\n## Contributing\n\nHelp.\n"
-        once = branch_section.applied(plain, text)
-        self.assertEqual(once, plain.replace("## Contributing", text + "## Contributing"))
-        self.assertEqual(branch_section.applied(once, text), once)
+        plain = "# Game\n\nAn engine.\n\n## Build\n\nmake\n\n## License\n\nFree.\n"
+        first = plain.replace("## Build", text + "## Build")
+        for old in (plain, first, plain.replace("## License", "## Branches\n\nOld.\n\n## License"),
+                    first.replace("## License", text + "## License")):
+            self.assertEqual(branch_section.applied(old, text), first)
         with self.assertRaises(ValueError):
             branch_section.applied("# Game\n", text)
 
@@ -536,6 +575,9 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(ripple.RippleError, "variant"):
             ripple.load('[branch.a]\nref = "a"\n[branch.b]\nref = "b"\n'
                         '[[edge]]\nfrom = "a"\nto = "b"\nkind = "merge"\nvariant = "classic"\n')
+        with self.assertRaisesRegex(ripple.RippleError, "`own` belongs to a merge edge"):
+            ripple.load('[branch.a]\nref = "a"\n[branch.b]\nref = "b"\n'
+                        '[[edge]]\nfrom = "a"\nto = "b"\nkind = "export"\nown = ["x"]\n')
         with self.assertRaisesRegex(ripple.RippleError, "planned"):
             ripple.load('[branch.a]\n')
         graph = ripple.load(CONFIG)
