@@ -8,24 +8,55 @@ compile to exactly the original code yet. The [scores](#match-status) say how
 many do.
 
 **To read, build or play the game, start from
-[`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003),
-which is finished.**
+[`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003),
+the finished source of the last release.**
 
 You need your own copy of the original program. The repository contains no game
 files.
 
 ## Branches
 
+```text
+decomp-win95-1.0 ------------------> decomp-win95-1.1
+    |                                    |
+    | export                             v
+    v                                decomp-win95-1.2 (you are here)
+source-win95-1.0                         |
+                                         v
+                                     decomp-buka-2003
+                                         |
+                 +-----------------------+---------+
+                 | export                          | export
+                 v                                 v
+         source-buka-2003                  classic-buka-2003
+                 |
+                 | merge
+                 v
+         engine-buka-2003 ----------- merge -----------> engine-te
+                 |
+                 | merge
+                 v
+            new-world ------------- merge -------------> new-world-te
+```
+
+An `export` generates a branch, so nothing is changed there by hand. A `merge`
+carries every change on. An arrow without a word leads to the next release, whose
+reconstruction began from the one before.
+[How changes move between branches](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/tooling/ripple.md)
+
 | Branch | Contents |
 | --- | --- |
-| `decomp-win95-1.2` | Win95 1.2: the reconstruction, its evidence and tools |
-| [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0) | Win95 1.0, February 1996 |
-| [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1) | Win95 1.1, May 1996 |
-| [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003) | The Buka edition of 2003. This is where the work goes on. |
-| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | The game for Linux, Windows and the browser, from the Buka edition |
-
-Nothing is merged between the releases. All branches are in the
-[full list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches).
+| [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003) | The reconstruction of Buka's edition of 2003, its evidence and tools |
+| [`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003) | The same source without the tools, generated. It builds in Russian and English. GitHub shows this branch first. |
+| [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003) | The generated source with the Russian text written out in it |
+| [`engine-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/engine-buka-2003) | Small C++ improvements and optional bug fixes. The game plays the same, and saves and maps stay compatible. |
+| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Large refactors and the game for Linux, Windows and the browser |
+| [`engine-te`](https://github.com/sushi-shi/homm1-decomp/tree/engine-te) | The Tournament Edition for Windows, on the engine branch |
+| [`new-world-te`](https://github.com/sushi-shi/homm1-decomp/tree/new-world-te) | The Tournament Edition for Linux, Windows and the browser |
+| [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0) | The reconstruction of the first Windows release, February 1996 |
+| [`source-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0) | Its source without the tools, generated |
+| [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1) | The reconstruction of Win95 1.1, May 1996 |
+| `decomp-win95-1.2` | The reconstruction of Win95 1.2, August 1997 |
 
 ## Getting started
 
@@ -33,6 +64,8 @@ You need [Nix](https://nixos.org/download) with flakes enabled and `HEROESW.EXE`
 from Win95 1.2. `EDITORW.EXE`, the scenario editor, is optional.
 
 ```sh
+git clone --branch decomp-win95-1.2 https://github.com/sushi-shi/homm1-decomp.git
+cd homm1-decomp
 nix develop .#build
 homm1 init --exe /path/to/HEROESW.EXE --editor-exe /path/to/EDITORW.EXE
 homm1 toolchain install     # downloads the compiler
