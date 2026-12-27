@@ -1,21 +1,21 @@
 """homm1 ripple - carry a change outward through the repository's branches.
 
     homm1 ripple [status] [--fetch] [--json]
-    homm1 ripple export [--push] [--fetch]
+    homm1 ripple export [BRANCH] [--push] [--fetch]
     homm1 ripple merge BRANCH [--push] [--fetch]
 
 Reconstruct the original on decomp. Improve the C++ in small steps on engine
 while keeping the game's behaviour. Use new-world for large refactors and
 other systems. config/branches.toml describes how changes travel downstream:
 
-* export (decomp -> source): `homm1 clean --verify --publish` compares the
-  generated tree with the matching build and adds it as a commit on top of the
-  source branch, recording the decomp commit as `Source-Commit:`; a fresh
-  clone of it must pass the edge's checks;
+* export (decomp -> source, decomp -> classic): `homm1 clean --verify
+  --publish` compares the generated tree with the matching build and adds it as
+  a commit on top of the generated branch, recording the decomp commit as
+  `Source-Commit:`; a fresh clone of it must pass the edge's checks;
 * merge (source -> engine -> new-world, and their Tournament Edition
   branches): each branch merges its immediate upstream and runs its own
   checks;
-* none (the earlier editions and the reading view): reported, never acted on.
+* none (the earlier editions): reported, never acted on.
 
 `status` prints one line per edge: whether the downstream branch has
 everything from upstream, and what it lacks. Each branch is compared on the
@@ -86,6 +86,7 @@ class Edge:
     kind: str
     checks: tuple[Check, ...] = ()
     note: str = ""
+    variant: str = "source"      # export: the tree `homm1 clean --variant` writes
 
     @property
     def planned(self) -> bool:
@@ -122,12 +123,6 @@ class Graph:
             raise RippleError(f"{edges[0].name} is planned; nothing to do yet")
         return edges[0]
 
-    def only(self, kind: str) -> Edge:
-        edges = [edge for edge in self.edges if edge.kind == kind and not edge.planned]
-        if len(edges) != 1:
-            raise RippleError(f"{CONFIG} has {len(edges)} {kind} edges; expected one")
-        return edges[0]
-
 
 def load(text: str) -> Graph:
     try:
@@ -155,7 +150,10 @@ def load(text: str) -> Graph:
             if kind == "none":
                 raise RippleError(f"{CONFIG}: a none edge has no checks")
             checks.append(Check(check["name"], tuple(check["run"])))
-        edges.append(Edge(up, down, kind, tuple(checks), entry.get("note", "")))
+        if "variant" in entry and kind != "export":
+            raise RippleError(f"{CONFIG}: a variant belongs to an export edge, not {kind}")
+        edges.append(Edge(up, down, kind, tuple(checks), entry.get("note", ""),
+                          entry.get("variant", "source")))
     return Graph(data.get("remote", "origin"), branches, tuple(edges))
 
 
@@ -380,6 +378,9 @@ def collect(git: Git, graph: Graph) -> tuple[list, list]:
             edges.append(EdgeStatus(edge, "planned", "planned"))
             continue
         up = tips[edge.up.key].commit
+        if up is None and edge.kind == "none":
+            edges.append(EdgeStatus(edge, "reported", f"{edge.up.ref} does not exist"))
+            continue
         if up is None:
             edges.append(EdgeStatus(edge, "missing", f"{edge.up.ref} exists neither locally "
                                                      f"nor on {graph.remote}"))
@@ -547,19 +548,20 @@ def require_published(git: Git, graph: Graph, branch: Branch, commit: str, why: 
 
 # ------------------------------------------------------------------ export
 
-def generate_and_publish(root: Path, out: Path, branch: str, log) -> None:
-    """`homm1 clean --out OUT --verify --publish BRANCH` in this checkout. The
-    verification runs first, so a tree that fails it is never published."""
-    log(f"$ homm1 clean --out {out} --verify --publish {branch}")
-    done = subprocess.run([sys.executable, str(root / "homm1"), "clean", "--out", str(out),
-                           "--verify", "--publish", branch], cwd=root)
+def generate_and_publish(root: Path, out: Path, edge: Edge, log) -> None:
+    """`homm1 clean --verify --publish` in this checkout. The verification runs
+    first, so a tree that fails it is never published."""
+    arguments = ["clean", "--variant", edge.variant, "--out", str(out), "--verify",
+                 "--publish", edge.down.ref]
+    log(f"$ homm1 {' '.join(arguments)}")
+    done = subprocess.run([sys.executable, str(root / "homm1"), *arguments], cwd=root)
     if done.returncode:
         raise RippleError(f"homm1 clean exited {done.returncode}")
 
 
-def export(root: Path, graph: Graph, *, push: bool, fetch_first: bool, log,
+def export(root: Path, graph: Graph, name: str, *, push: bool, fetch_first: bool, log,
            generate=generate_and_publish, runner=run_check) -> int:
-    edge = graph.only("export")
+    edge = graph.edge_into(name, "export")
     git = Git(root)
     current = git.run("symbolic-ref", "-q", "--short", "HEAD", check=False).stdout.strip()
     if current != edge.up.ref:
@@ -592,7 +594,7 @@ def export(root: Path, graph: Graph, *, push: bool, fetch_first: bool, log,
     run_dir = root / SCRATCH / f"export-{_stamp()}"
     log.to(run_dir.with_suffix(".log"))
     before = git.commit(target)
-    generate(root, run_dir / "tree", edge.down.ref, log)
+    generate(root, run_dir / "tree", edge, log)
     after = git.commit(target)
     if after is None:
         raise RippleError(f"the export left no {edge.down.ref}")
@@ -619,7 +621,7 @@ def export(root: Path, graph: Graph, *, push: bool, fetch_first: bool, log,
     if push:
         push_fast_forward(git, graph, edge.down, log)
     else:
-        log("local only; `homm1 ripple export --push` pushes it")
+        log(f"local only; `homm1 ripple export {edge.down.key} --push` pushes it")
     return 0
 
 
@@ -754,7 +756,9 @@ def main(argv=None, root: Path | None = None) -> int:
     p = sub.add_parser("status", help="what each downstream branch lacks (exit 1 when behind)")
     p.add_argument("--fetch", action="store_true", help="fetch the branches first")
     p.add_argument("--json", action="store_true")
-    p = sub.add_parser("export", help="generate source from this decomp checkout and check it")
+    p = sub.add_parser("export", help="generate BRANCH from this decomp checkout and check it")
+    p.add_argument("branch", nargs="?", default="source",
+                   help="source (default), or classic with the text written out")
     p.add_argument("--push", action="store_true", help="push source (fast-forward only)")
     p.add_argument("--fetch", action="store_true")
     p = sub.add_parser("merge", help="merge an edge's upstream tip into BRANCH and check it")
@@ -771,7 +775,8 @@ def main(argv=None, root: Path | None = None) -> int:
         if args.command == "status":
             return status(Git(root), graph, fetch_first=args.fetch, as_json=args.json)
         if args.command == "export":
-            return export(root, graph, push=args.push, fetch_first=args.fetch, log=log)
+            return export(root, graph, args.branch, push=args.push, fetch_first=args.fetch,
+                          log=log)
         return merge(root, graph, args.branch, push=args.push, fetch_first=args.fetch, log=log)
     except RippleError as exc:
         print(f"[ripple] ERROR: {exc}", file=sys.stderr)

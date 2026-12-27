@@ -10,7 +10,7 @@ checks. [The tool guide](../../../docs/tooling/ripple.md) explains every step.
 
 ```text
 decomp --export--> source --merge--> engine --merge--> new-world
-                                       +--merge--> te     +--merge--> new-world-te
+   +--export--> classic                +--merge--> te     +--merge--> new-world-te
 ```
 
 Start a reconstruction, matching tool or export fix on `decomp-buka-2003`.
@@ -24,8 +24,8 @@ Send a fix found downstream to the first branch that has the mistake.
 1. Run `homm1 ripple status --fetch` in a checkout of `decomp-buka-2003`.
 2. Publish the change on the branch that owns it.
 3. Take the steps below that branch in order: `export`, `merge engine`,
-   `merge new-world`, `merge te`, `merge new-world-te`. Each step needs its
-   upstream pushed before `--push`.
+   `merge new-world`, `merge te`, `merge new-world-te`, and `export classic`.
+   Each step needs its upstream pushed before `--push`.
 4. Finish with `homm1 ripple status --fetch`. It exits 0 when every branch is
    level.
 
@@ -39,6 +39,7 @@ with both retail executables staged:
 ```sh
 nice -n 19 homm1 ripple export          # verify, commit locally, build a fresh clone
 nice -n 19 homm1 ripple export --push   # the same, then a fast-forward push
+nice -n 19 homm1 ripple export classic  # the same for classic-buka-2003
 ```
 
 `homm1 clean --verify` proves the generated code against the matching build
@@ -65,10 +66,10 @@ Never replace a branch with the exported tree.
 
 ## Never
 
-- Edit or commit to `source-buka-2003` by hand.
+- Edit or commit to `source-buka-2003` or `classic-buka-2003` by hand.
 - Force-push a branch of the graph, or push one around `homm1 ripple` before
   its checks have run.
-- Carry anything to the Win95 branches or `classic-buka-2003`; report them.
+- Carry anything to the Win95 branches; report them.
 
 ## Report
 

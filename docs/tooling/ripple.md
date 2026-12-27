@@ -9,7 +9,8 @@
 | Reorganize whole subsystems, or work on the Linux, Windows and browser versions | `new-world` |
 | Change what the Tournament Edition does | `engine-te`, then the same change on `new-world-te` |
 
-`source-buka-2003` is generated and takes no changes of its own.
+`source-buka-2003` and `classic-buka-2003` are generated and take no changes of
+their own.
 
 **Engine keeps the game compatible.** Changes are small and hand-written. A
 stronger type or a simpler loop may change the machine code, but a saved game
@@ -26,7 +27,7 @@ large refactors. Where it must differ from the original program, its
 decomp --export--> source --merge--> engine --merge--> new-world
    |                                   |                  |
    +--report--> Win95 1.0, 1.1, 1.2    +--merge--> te     +--merge--> new-world-te
-   +--report--> classic
+   +--export--> classic
 ```
 
 [config/branches.toml](../../config/branches.toml) defines each step. The
@@ -35,6 +36,7 @@ decomp --export--> source --merge--> engine --merge--> new-world
 ```sh
 homm1 ripple status --fetch
 homm1 ripple export --push              # decomp to source
+homm1 ripple export classic --push      # decomp to the source with its text
 homm1 ripple merge engine --push        # source to engine
 homm1 ripple merge new-world --push     # engine to New World
 homm1 ripple merge te --push            # engine to the Tournament Edition
@@ -76,9 +78,9 @@ rename: change `github:sushi-shi/homm1-decomp/port` in a flake to
 
 | Kind | Edges | The downstream branch takes upstream's work by |
 | --- | --- | --- |
-| `export` | decomp -> source | `homm1 clean --verify --publish`: one generated commit on top of the last, recording `Source-Commit: <decomp commit>` ([clean source](../clean-source.md#publication)) |
+| `export` | decomp -> source, decomp -> classic | `homm1 clean --verify --publish`: one generated commit on top of the last, recording `Source-Commit: <decomp commit>` ([clean source](../clean-source.md#publication)). The edge's `variant` says which tree. |
 | `merge` | source -> engine -> new-world, engine -> te, new-world -> new-world-te | a Git merge of the upstream tip that keeps the downstream edits |
-| `none` | decomp -- Win95 1.0, 1.1, 1.2 and classic, te -- new-world-te | nothing; `status` reports it |
+| `none` | decomp -- Win95 1.0, 1.1 and 1.2, te -- new-world-te | nothing; `status` reports it |
 
 An export or merge edge lists its checks. Each is a command that must succeed
 in a fresh checkout of the result:
@@ -125,8 +127,13 @@ merge, the edges below engine show `BEHIND` until they are merged in turn.
 ## export
 
 ```sh
-homm1 ripple export [--push] [--fetch]
+homm1 ripple export [BRANCH] [--push] [--fetch]
 ```
+
+`BRANCH` is `source`, the default, or `classic`. The steps are written for
+`source`; `classic` takes the same ones for `classic-buka-2003`, the same code
+with the Russian text written out in it. Nothing is merged from that branch, so
+it can wait until source has gone out.
 
 Run it in `nix develop .#build`, in a checkout of `decomp-buka-2003` itself
 with nothing uncommitted. The toolchain and both retail executables must be
@@ -144,7 +151,8 @@ installed (`homm1 toolchain install`, `homm1 init --exe ... --editor-exe
    object and both linked programs, link times aside. Only then is the commit
    added;
 3. clones the source branch into `build/ripple/export-<time>/clone` and builds
-   the game and the editor there in Russian and in English;
+   the game and the editor there in Russian and in English (`classic` has only
+   Russian);
 4. on success removes the run folder and, with `--push`, pushes the source
    branch as a fast-forward. On a failed check it puts the local source branch
    back, keeps the clone for inspection and exits 1.

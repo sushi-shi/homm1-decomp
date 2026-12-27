@@ -35,6 +35,8 @@ ref = "engine-te"
 ref = "new-world-te"
 [branch.win95]
 ref = "decomp-win95-1.0"
+[branch.win95-source]
+ref = "source-win95-1.0"
 [branch.classic]
 ref = "classic-buka-2003"
 [branch.later]
@@ -85,10 +87,16 @@ to = "win95"
 kind = "none"
 
 [[edge]]
-from = "decomp"
-to = "classic"
+from = "win95"
+to = "win95-source"
 kind = "none"
 note = "generated on request"
+
+[[edge]]
+from = "decomp"
+to = "classic"
+kind = "export"
+variant = "classic"
 
 [[edge]]
 from = "engine"
@@ -203,16 +211,18 @@ class StatusTests(Repo):
         self.assertEqual(edges["decomp", "win95"].data["upstream_since"], 1)
 
     def test_a_reported_generated_branch_shows_the_commit_it_records(self):
-        self.export(self.base, branch="classic-buka-2003")
+        self.export(self.base, branch="source-win95-1.0")
         self.commit("more", {"src/a.cpp": "a2\n"})
+        git(self.root, "branch", "decomp-win95-1.0")
         edges, _ = self.edges()
-        classic = edges["decomp", "classic"]
-        self.assertEqual((classic.state, classic.data["behind"]), ("reported", 1))
-        self.assertIn(f"records decomp {self.base[:9]}", classic.summary)
-        self.assertEqual(classic.detail, ["generated on request"])
+        source = edges["win95", "win95-source"]
+        self.assertEqual((source.state, source.data["behind"]), ("reported", 1))
+        self.assertIn(f"records win95 {self.base[:9]}", source.summary)
+        self.assertEqual(source.detail, ["generated on request"])
 
     def test_local_ahead_and_behind_origin(self):
         self.export(self.base)
+        self.export(self.base, branch="classic-buka-2003")
         for branch, start in (("engine-buka-2003", "source-buka-2003"),
                               ("new-world", "engine-buka-2003"), ("engine-te", "engine-buka-2003"),
                               ("new-world-te", "new-world")):
@@ -365,15 +375,23 @@ class ExportTests(Repo):
         super().setUp()
         self.generated = []
 
-    def generate(self, root, out, branch, log):
-        self.generated.append(branch)
+    def generate(self, root, out, edge, log):
+        self.generated.append((edge.down.ref, edge.variant))
         out.mkdir(parents=True)
         publish(root, {"src/a.cpp": git(root, "show", "HEAD:src/a.cpp").encode()},
-                git(root, "rev-parse", "HEAD"), branch)
+                git(root, "rev-parse", "HEAD"), edge.down.ref)
 
-    def run_export(self, push, runner=passed):
-        return ripple.export(self.root, self.graph, push=push, fetch_first=False,
+    def run_export(self, push, runner=passed, branch="source"):
+        return ripple.export(self.root, self.graph, branch, push=push, fetch_first=False,
                              log=self.log(), generate=self.generate, runner=runner)
+
+    def test_each_generated_branch_takes_its_own_variant(self):
+        self.assertEqual(self.run_export(push=False), 0)
+        self.assertEqual(self.run_export(push=False, branch="classic"), 0)
+        self.assertEqual(self.generated, [("source-buka-2003", "source"),
+                                          ("classic-buka-2003", "classic")])
+        with self.assertRaisesRegex(ripple.RippleError, "takes no export"):
+            self.run_export(push=False, branch="engine")
 
     def test_refuses_a_dirty_checkout_and_another_branch(self):
         (self.root / "notes.txt").write_text("x\n")
@@ -458,8 +476,10 @@ class PublishTests(Repo):
 class ConfigTests(unittest.TestCase):
     def test_the_repository_config_loads(self):
         graph = ripple.load_file(Path(__file__).resolve().parents[2])
-        self.assertEqual(graph.only("export").down.ref, "source-buka-2003")
-        self.assertTrue(graph.only("export").checks)
+        for key, variant in (("source", "source"), ("classic", "classic")):
+            edge = graph.edge_into(key, "export")
+            self.assertEqual((edge.up.key, edge.variant), ("decomp", variant))
+            self.assertTrue(edge.checks)
         for branch, upstream in (("engine-buka-2003", "source"), ("new-world", "engine"),
                                  ("engine-te", "engine"), ("new-world-te", "new-world")):
             edge = graph.edge_into(branch, "merge")
@@ -470,6 +490,9 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(ripple.RippleError, "kind"):
             ripple.load('[branch.a]\nref = "a"\n[branch.b]\nref = "b"\n'
                         '[[edge]]\nfrom = "a"\nto = "b"\nkind = "copy"\n')
+        with self.assertRaisesRegex(ripple.RippleError, "variant"):
+            ripple.load('[branch.a]\nref = "a"\n[branch.b]\nref = "b"\n'
+                        '[[edge]]\nfrom = "a"\nto = "b"\nkind = "merge"\nvariant = "classic"\n')
         with self.assertRaisesRegex(ripple.RippleError, "planned"):
             ripple.load('[branch.a]\n')
         graph = ripple.load(CONFIG)

@@ -56,8 +56,10 @@ Choose the first branch that owns the change.
 - `decomp-buka-2003` (this branch) owns the reconstruction, its evidence, the
   matching tools and the exporter. Both programs stay byte-exact. Bring a
   reconstruction or exporter fix found downstream back here first.
-- `source-buka-2003` is generated with `homm1 ripple export`. Never edit it by
-  hand.
+- `source-buka-2003` is generated with `homm1 ripple export`, and
+  `classic-buka-2003`, the same code with the Russian text written out in it,
+  with `homm1 ripple export classic`. Never edit them by hand. Nothing merges
+  the second.
 - `engine-buka-2003` takes small, hand-written C++ improvements: clearer types,
   safer interfaces, simpler control flow. Machine code may change. Keep the
   original behaviour, bugs included, and the save, map and network formats.
