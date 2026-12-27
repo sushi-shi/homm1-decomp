@@ -13,7 +13,8 @@ libraries), wing10/ and dx1/ (the WinG and DirectX 1 SDK files), as in the
 hash-pinned release the flake fetches. `--locale` selects the language
 compiled into the program, one of locales/<LANG>.json (default: ru, the
 retail program): its catalog resolves every `localization::Tr("id")` to
-literals in the language's Windows code page under build/<LANG>/localized/,
+literals in the language's Windows code page under build/<LANG>/localized/
+(sources without a catalog have their one language written out there),
 and the program is build/<LANG>/HEROES.EXE or build/<LANG>/EDITOR.EXE
 (`--out` replaces build/); the source files are never rewritten. Resources
 compile with llvm-rc and llvm-cvtres in the language's resource language.
@@ -29,6 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -152,8 +154,27 @@ def icon_group(executable: Path) -> bytes:
     return header + images
 
 
+class WrittenText:
+    """The text of sources that spell it out in one language, as UTF-8
+    literals. VC6 copies literal bytes, so it gets every other character than
+    ASCII as its byte in the language's Windows code page. llvm-rc reads the
+    resource scripts as they are."""
+
+    def render(self, text: str, *, locale: str, expanded: bool = False) -> str:
+        page = json.loads((ROOT / "locales" / f"{locale}.json").read_text(encoding="utf-8"))
+        encoding = f"cp{page['codepage']}"
+        return re.sub(r"[^\x00-\x7f]", lambda m: "".join(
+            f"\\{byte:03o}" for byte in m.group().encode(encoding)), text)
+
+    def render_resource(self, text: str, *, locale: str) -> str:
+        return text
+
+
 def load_catalog():
-    """The validated catalog; every problem is reported at once."""
+    """The validated catalog; every problem is reported at once. Sources
+    without a catalog have their text written out."""
+    if not (ROOT / "catalog.py").is_file():
+        return WrittenText()
     from catalog import Catalog
     try:
         return Catalog.load(ROOT)
@@ -162,7 +183,8 @@ def load_catalog():
 
 
 def resources(target: str, script_path: str, icon_from: Path | None, locale: str) -> Path:
-    script = load_catalog().render_resource((ROOT / script_path).read_text(), locale=locale)
+    script = load_catalog().render_resource((ROOT / script_path).read_text(encoding="utf-8"),
+                                            locale=locale)
     stage = OUT / target / "rsrc"
     stage.mkdir(parents=True, exist_ok=True)
     icon = next((line.split('"')[1] for line in script.split("\n")
@@ -174,9 +196,9 @@ def resources(target: str, script_path: str, icon_from: Path | None, locale: str
         script = "\n".join(line for line in script.split("\n")
                            if "ICON" not in line.split('"')[0])
     rc = stage / Path(script_path).name
-    rc.write_text(script)
+    rc.write_text(script, encoding="utf-8")
     res, obj = stage / f"{target}.res", stage / f"{target}_res.obj"
-    subprocess.run(["llvm-rc", "/fo", str(res), str(rc)], check=True)
+    subprocess.run(["llvm-rc", "/C", "65001", "/fo", str(res), str(rc)], check=True)
     subprocess.run(["llvm-cvtres", "/machine:x86", f"/out:{obj}", str(res)], check=True)
     return obj
 
@@ -190,8 +212,9 @@ def prepare_sources(locale: str):
             target = OUT / "localized" / source.relative_to(ROOT)
             target.parent.mkdir(parents=True, exist_ok=True)
             if source.suffix in (".cpp", ".h", ".c", ".hpp", ".inc"):
-                text = catalog.render(source.read_text(), locale=locale, expanded=True)
-                target.write_text(text)
+                text = catalog.render(source.read_text(encoding="utf-8"), locale=locale,
+                                      expanded=True)
+                target.write_text(text, encoding="utf-8")
             else:
                 shutil.copyfile(source, target)
 

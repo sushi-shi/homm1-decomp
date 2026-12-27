@@ -34,9 +34,9 @@ These checks must all pass:
   the Windows-1251 bytes they show (classic_equivalence).
 * The source tree's own catalog tool must find its locales/ complete and
   current for the sources it carries (`catalog.py check`, `update --check`).
-* The source tree's own build.py, run through its flake (which fetches the
+* The variant's own build.py, run through its flake (which fetches the
   hash-pinned toolchain release), must produce HEROES.EXE and EDITOR.EXE in
-  every language of its catalog, and its runners (`nix run .#play` and
+  every language of the tree, and its runners (`nix run .#play` and
   `nix run .#editor`, play.py) must complete a dry run.
 
 Nothing is patched or banked; this proves the generated source compiles to
@@ -584,9 +584,9 @@ def verify(tree: Path, inputs: dict[str, bytes], variant: str = "source") -> int
         else:
             print("[clean] verify: classic: every file equals the source tree's Russian "
                   "compiler input, its UTF-8 literals read as Windows-1251")
-    else:
-        status = catalog_check(tree) or standalone(tree) or play_dry_run(tree, work) or status
-    return status
+    elif catalog_check(tree):
+        return 1
+    return standalone(tree) or play_dry_run(tree, work) or status
 
 
 # --------------------------------------------------------------------------
@@ -645,8 +645,8 @@ def _significant(text: str, **kind) -> list[tuple[str, str]]:
 
 def _equivalent_cpp(classic: str, reference: str, codepage: int = 1251) -> str | None:
     """None when `classic` equals `reference` token for token, a classic
-    literal standing for the reference literal (or brace-enclosed character
-    initializer) with the same code page bytes; else a description."""
+    string or character standing for the reference literal with the same code
+    page bytes; else a description."""
     encoding = f"cp{codepage}"
     ours, theirs = _significant(classic), _significant(reference)
     i = j = 0
@@ -655,24 +655,10 @@ def _equivalent_cpp(classic: str, reference: str, codepage: int = 1251) -> str |
         if (kind, spelling) == (their_kind, their_spelling):
             i, j = i + 1, j + 1
             continue
-        if kind == "literal" and spelling.startswith('"'):
-            mine = literal_bytes(spelling, encoding)
-            if their_kind == "literal" and their_spelling.startswith('"') \
-                    and literal_bytes(their_spelling, encoding) == mine:
-                i, j = i + 1, j + 1
-                continue
-            if their_spelling == "{":
-                # A fixed-width character array: {'a', 'b', ...} without a terminator.
-                k, chars = j + 1, bytearray()
-                while k < len(theirs) and theirs[k][0] == "literal" \
-                        and theirs[k][1].startswith("'"):
-                    chars += literal_bytes(theirs[k][1], encoding)
-                    k += 1
-                    if theirs[k][1] == ",":
-                        k += 1
-                if k < len(theirs) and theirs[k][1] == "}" and bytes(chars) == mine:
-                    i, j = i + 1, k + 1
-                    continue
+        if kind == their_kind == "literal" and spelling[0] == their_spelling[0] \
+                and literal_bytes(spelling, encoding) == literal_bytes(their_spelling, encoding):
+            i, j = i + 1, j + 1
+            continue
         return f"{spelling!r} against {their_spelling!r}"
     if i != len(ours) or j != len(theirs):
         return "different length"
@@ -689,18 +675,19 @@ def classic_equivalence(classic_tree: Path, localized: Path, source_tree: Path) 
                      if p.is_file()}
     source_files = {p.relative_to(source_tree).as_posix() for p in source_tree.rglob("*")
                     if p.is_file() and not p.relative_to(source_tree).parts[0] == "build"}
-    build_only = {"build.py", "build.json", "flake.nix", "flake.lock", "catalog.py", "play.py"}
-    expected = {name for name in source_files
-                if name not in build_only and not name.startswith("locales/")}
-    for name in sorted(expected ^ (classic_files - {".homm1-clean-generated"})):
-        if name in ("README.md", ".homm1-clean-generated"):
-            continue
-        problems.append(f"{name}: only in {'classic' if name in classic_files else 'source'}")
     catalog = Catalog.load(source_tree)
     locale = matching_locale(source_tree)
-    for name in sorted(expected & classic_files):
-        if name == "README.md":
+    # The catalog's place is taken by the one language's short descriptor.
+    # The Visual Studio files have that language alone.
+    descriptor = f"locales/{locale}.json"
+    own = {"README.md", descriptor, "vs/Heroes1.sln", "vs/Game.vcxproj", "vs/Editor.vcxproj"}
+    expected = {name for name in source_files
+                if name != "catalog.py" and not name.startswith("locales/")} | {descriptor}
+    for name in sorted(expected ^ (classic_files - {".homm1-clean-generated"})):
+        if name == ".homm1-clean-generated":
             continue
+        problems.append(f"{name}: only in {'classic' if name in classic_files else 'source'}")
+    for name in sorted((expected & classic_files) - own):
         ours = (classic_tree / name).read_text(encoding="utf-8")
         suffix = Path(name).suffix.lower()
         if suffix in (".cpp", ".h", ".c", ".hpp", ".inc") and name.split("/")[0] in (

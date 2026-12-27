@@ -40,6 +40,43 @@ class ClassicRenderingTests(unittest.TestCase):
         self.assertEqual(classic.render_cpp(text, catalog(), 'en'),
                          'const char *g = "Gold";\n')
 
+    def test_character_arrays_stay_readable_initializers(self):
+        text = 'char g[6] = localization::Chars("ui.gold");\n'
+        self.assertEqual(classic.render_cpp(text, catalog(), 'ru'),
+                         "char g[6] = {'З', 'о', 'л', 'о', 'т', 'о'};\n")
+        self.assertEqual(classic.readable_initializer("'\n"), "{'\\'', '\\n'}")
+
+    def test_the_build_spells_text_in_the_code_page(self):
+        """The classic tree's build.py gives VC6 the bytes the source tree's gives it."""
+        import importlib.util
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        template = Path(classic.__file__).parent / 'template/source/build.py'
+        spec = importlib.util.spec_from_file_location('classic_build', template)
+        build = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build)
+        with TemporaryDirectory() as tree:
+            build.ROOT = Path(tree)
+            files = {'locales/ru.json': json.dumps(DESCRIPTORS['ru']).encode()}
+            for name, data in classic.descriptor(files, 'ru').items():
+                (build.ROOT / name).parent.mkdir()
+                (build.ROOT / name).write_bytes(data)
+            written = build.load_catalog()
+            self.assertEqual(written.render('f("Да7", \'я\');', locale='ru'),
+                             'f("\\304\\3407", \'\\377\');')
+            self.assertEqual(written.render_resource('"Да"', locale='ru'), '"Да"')
+
+    def test_visual_studio_files_keep_one_language(self):
+        project = ('  <ProjectConfiguration Include="en|Win32">\n    <Configuration>en\n'
+                   '  </ProjectConfiguration>\n  <ProjectConfiguration Include="ru|Win32">\n'
+                   '  </ProjectConfiguration>\n')
+        self.assertEqual(classic.one_language('vs/Game.vcxproj', project, 'ru'),
+                         '  <ProjectConfiguration Include="ru|Win32">\n'
+                         '  </ProjectConfiguration>\n')
+        self.assertEqual(classic.one_language('vs/a.sln', 'Global\n en|Win32 = en|Win32\n'
+                                              ' ru|Win32 = ru|Win32\n', 'ru'),
+                         'Global\n ru|Win32 = ru|Win32\n')
+
     def test_rc_strings_language_and_code_page(self):
         text = ('LANGUAGE HOMM1_RESOURCE_LANGUAGE, HOMM1_RESOURCE_SUBLANGUAGE\n'
                 'STRINGTABLE { 1, localization::Tr("ui.quote") }\n')
@@ -66,11 +103,11 @@ class EquivalenceTests(unittest.TestCase):
         reference = 'const char *g = ' + literal('Café', 1252) + ';'
         self.assertIsNone(verify._equivalent_cpp('const char *g = "Café";', reference, 1252))
 
-    def test_classic_literal_equals_character_initializer(self):
-        self.assertIsNone(verify._equivalent_cpp('char g[2] = "Да";',
-                                                 "char g[2] = {'\\xc4', '\\xe0'};"))
-        self.assertIsNotNone(verify._equivalent_cpp('char g[2] = "Да";',
-                                                    "char g[2] = {'\\xc4', '\\xe1'};"))
+    def test_classic_characters_equal_the_escaped_initializer(self):
+        reference = "char g[2] = {'\\xc4', '\\xe0'};"
+        self.assertIsNone(verify._equivalent_cpp("char g[2] = {'Д', 'а'};", reference))
+        self.assertIsNotNone(verify._equivalent_cpp("char g[2] = {'Д', 'б'};", reference))
+        self.assertIsNotNone(verify._equivalent_cpp('char g[2] = "Да";', reference))
 
     def test_rc_classic_against_rendered_resource(self):
         text = ('LANGUAGE HOMM1_RESOURCE_LANGUAGE, HOMM1_RESOURCE_SUBLANGUAGE\n'

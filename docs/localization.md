@@ -118,4 +118,4 @@ data at `0x4A1388`. Case conversion (`CyrillicToLower`/`CyrillicToUpper` in
 `python3 build.py --locale <lang>` builds any language of the catalog, and
 `python3 catalog.py check|update` validates and maintains it.
 `homm1 clean --working-tree --verify` builds every language standalone. The
-classic view spells out the matching language.
+classic tree spells out the matching language.

@@ -162,17 +162,22 @@ def flake_lock(files: dict[str, bytes]) -> tuple[bytes, str]:
 
 
 def project_files(files: dict[str, bytes], variant: str = "source") -> dict[str, bytes]:
-    """The variant's project files: the source tree's build, the README of each."""
-    prefix = f"{TEMPLATE}{variant}/"
+    """The variant's project files: one build for both trees, a README of each.
+    The classic tree's build has its one language."""
+    prefix = f"{TEMPLATE}source/"
     output = {name.removeprefix(prefix): data for name, data in files.items()
               if name.startswith(prefix)}
-    if "README.md" not in output:
-        raise ValueError(f"no {prefix}README.md template")
+    if variant != "source":
+        from homm1.clean import classic
+        locale = json.loads(files["config/retail/targets.json"])["game"].get("locale", "ru")
+        output.update(classic.descriptor(files, locale))
+        for name in output:
+            if name.endswith((".sln", ".vcxproj")):
+                output[name] = classic.one_language(name, output[name].decode(), locale).encode()
+        output["README.md"] = files[f"{TEMPLATE}{variant}/README.md"]
     output["LICENSE"] = files["LICENSE"]
     output["heroes.def"] = source.clean_asm(files["config/heroes.def"].decode()).encode()
     output.update(import_stubs())
-    if variant != "source":
-        return output
     from homm1 import toolchain
     output["play.py"] = files[RUNNER]
     output["build.json"] = (json.dumps(manifest(files), indent=2) + "\n").encode()

@@ -6,7 +6,7 @@ machinery, and can commit each one to a generated branch:
 | Variant | Branch | Contents |
 | --- | --- | --- |
 | `source` | `source-buka-2003` | The primary C++ tree of the game and the scenario editor ([editor](editor.md)). Text stays as catalog references (`localization::Tr("id")`) with one catalog per language ([localization](localization.md)). Builds either program in any of them with the pinned VC6. |
-| `classic` | `classic-buka-2003` | The same tree as a reading view. Every reference is spelled out as a readable UTF-8 Russian literal. The integer-enum and name-mangling model is unchanged. |
+| `classic` | `classic-buka-2003` | The same tree with every reference spelled out as a readable UTF-8 Russian literal. Builds the same Russian programs. The integer-enum and name-mangling model is unchanged. |
 
 ```sh
 homm1 clean                                        # build/source
@@ -24,8 +24,8 @@ output is replaced only when it carries the generator's marker.
 merges it, and `new-world` and the Tournament Edition branches follow from
 there. Change the source on `decomp-buka-2003`, then run
 [`homm1 ripple export`](tooling/ripple.md#export), which verifies, publishes
-and checks a fresh clone. Nothing uses `classic-buka-2003`; generate it when a
-reader wants it.
+and checks a fresh clone. `homm1 ripple export classic` does the same for
+`classic-buka-2003`, on which nothing is built.
 
 The trees carry their own build, not this branch's tooling. The
 game-behaviour gate (`homm1 verify behaviour`,
@@ -66,7 +66,7 @@ Generation fails in any of these cases:
   more than one definition, or its readable name also spells a parameter,
   member or qualified name there (or its storage spelling appears there);
 - `src/` holds a file that no rule covers;
-- in the classic view, a catalog reference survives.
+- in the classic tree, a catalog reference survives.
 
 Both trees carry the unit sources of both programs (`src/EDITOR/` with the
 shared BASE and SOURCE units), every header, `Heroes.rc` and `Editor.rc`, the
@@ -98,9 +98,10 @@ program's library line, BASE library start and stack are its
 mss32, smackw32 and NETAPI32, and LINK's default stack). No address reaches
 the tree.
 
-The classic tree drops the build files and the catalog. It keeps a README that
-points to `source-buka-2003` for building. Research notes and all tooling stay
-on `decomp-buka-2003`.
+The classic tree has the same build files. It drops the catalog and keeps only
+`locales/ru.json`, with the language's code page and system locale, and its
+Visual Studio files have the one language. Research notes and all tooling stay on
+`decomp-buka-2003`.
 
 ## Localization
 
@@ -111,15 +112,20 @@ Windows code page, or a brace-enclosed character initializer for `Chars`.
 `Heroes.rc` gets wide Unicode string literals and the descriptor's resource
 language. Nothing is looked up at run time.
 
-The classic view resolves the same references once, for Russian:
+The classic tree resolves the same references once, for Russian:
 
 - C++ literals are UTF-8 text, with controls escaped (`\n`, `\t`, `\r` or
-  three-digit octal);
+  three-digit octal), and a `Chars` array is a list of characters
+  (`{'З', 'а', ...}`), because a string has a terminator too many;
 - `Heroes.rc` starts with `#pragma code_page(65001)`, uses `""`-doubled RC
   literals and declares language `0x19`.
 
-The view is for reading. VC6 copies literal bytes as written, so compiling the
-UTF-8 files would not reproduce the Windows-1251 strings.
+VC6 copies literal bytes as written, so it cannot compile the UTF-8 files
+themselves. `build.py` writes a copy to `build/ru/localized/`, as it does for the
+source tree, with each character outside ASCII as the octal escape of its
+Windows-1251 byte. llvm-rc reads the resource scripts as UTF-8 (`/C 65001`).
+Built in the same folder, the two trees give the same Russian programs, link
+time aside.
 
 ## Verification
 
@@ -158,16 +164,14 @@ editor's profiles and `HOMM1_EDITOR`) against `build/editor/objdiff/base`.
   (`differences.tsv` lists the rest).
 - **Resources.** `Heroes.rc` and `Editor.rc` of the source tree must compile
   to their retail programs' payloads (`homm1.tool.rc`).
-- **Standalone** (source variant). The tree's `build.py --target all` runs
-  through its own flake for every language of its catalog (`--locale en`,
-  `--locale ru`). Each run must produce `build/<locale>/HEROES.EXE` and
+- **Standalone.** The tree's `build.py --target all` runs through its own flake
+  for every language of the tree (`--locale en` and `--locale ru`, for the
+  classic tree `--locale ru` alone). Each run must produce `build/<locale>/HEROES.EXE` and
   `build/<locale>/EDITOR.EXE`.
 - **Classic equivalence** (classic variant). The classic files must equal the
   source tree's Russian compiler input token for token. Each UTF-8 literal is
-  read back as the Windows-1251 bytes it shows, and it may stand for a byte
-  literal or for a `Chars` brace initializer. `Heroes.rc` strings must carry
-  the same text as the rendered wide literals. The classic tree itself is not
-  compiled.
+  read back as the Windows-1251 bytes it shows. `Heroes.rc` strings must carry
+  the same text as the rendered wide literals.
 
 The per-section differences are written to
 `build/<variant>-verify/differences.tsv`. Nothing is banked, and this is not a
