@@ -163,7 +163,7 @@ corrected them yet; a fix belongs on `engine-buka-2003`, behind
 
 The Tournament Edition (`docs/te/catalogue.md` on `engine-te`) lists 26 bug
 fixes. Those that remove a crash or undefined behaviour are in the port too,
-as the rows above, and two are optional fixes. The others change play and stay
+as the rows above, and three are optional fixes. The others change play and stay
 in the edition.
 
 | TE row | Kind | In the port |
