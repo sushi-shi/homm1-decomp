@@ -9855,6 +9855,14 @@ void editManager::BlendTerrain(
     mapCell* cell;
     i32 thisTerrain;
 
+#if HOMM1_FIX_BUGS
+    const i32 lastCell = MAP_CELL_GRID_SIZE - 1;
+#else
+    // One too many: on the south edge this compares with the top of the next
+    // column, on the east edge with what follows the cells.
+    const i32 lastCell = MAP_CELL_GRID_SIZE;
+#endif
+
     surrounding = TERRAIN_WATER;
     if (skipFill)
         goto borders;
@@ -9867,11 +9875,11 @@ void editManager::BlendTerrain(
                     north = 1;
                 else
                     surrounding = CELL_TERRAIN(&m_map.cells[x][y - 1]);
-                if (y == MAP_CELL_GRID_SIZE - 1 || CELL_TERRAIN(&m_map.cells[x][y + 1]) == terrain)
+                if (y == lastCell || CELL_TERRAIN(&m_map.cells[x][y + 1]) == terrain)
                     south = 1;
                 else
                     surrounding = CELL_TERRAIN(&m_map.cells[x][y + 1]);
-                if (x == MAP_CELL_GRID_SIZE - 1 || CELL_TERRAIN(&m_map.cells[x + 1][y]) == terrain)
+                if (x == lastCell || CELL_TERRAIN(&m_map.cells[x + 1][y]) == terrain)
                     east = 1;
                 else
                     surrounding = CELL_TERRAIN(&m_map.cells[x + 1][y]);
@@ -9892,22 +9900,20 @@ void editManager::BlendTerrain(
                     nw = 1;
                 else
                     surrounding = CELL_TERRAIN(&m_map.cells[x - 1][y - 1]);
-                if (x == 0 || y == MAP_CELL_GRID_SIZE - 1
+                if (x == 0 || y == lastCell
                     || CELL_TERRAIN(&m_map.cells[x - 1][y + 1]) == terrain)
                     sw = 1;
                 else
                     surrounding = CELL_TERRAIN(&m_map.cells[x - 1][y + 1]);
-                if (x == MAP_CELL_GRID_SIZE - 1 || y == MAP_CELL_GRID_SIZE - 1
+                if (x == lastCell || y == lastCell
                     || CELL_TERRAIN(&m_map.cells[x + 1][y + 1]) == terrain)
                     se = 1;
                 else
                     surrounding = CELL_TERRAIN(&m_map.cells[x + 1][y + 1]);
-                if (x == MAP_CELL_GRID_SIZE - 1 || y == 0
+                if (x == lastCell || y == 0
                     || CELL_TERRAIN(&m_map.cells[x + 1][y - 1]) == terrain)
                     ne = 1;
-                else if (y < MAP_CELL_GRID_SIZE - 1)
-                    // The north-east test takes the south-east cell's
-                    // terrain; on the bottom row there is none.
+                else if (y < lastCell)
                     surrounding = CELL_TERRAIN(&m_map.cells[x + 1][y + 1]);
                 if (!((north && ne && east) || (north && nw && west) || (south && se && east)
                       || (south && sw && west))

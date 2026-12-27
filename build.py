@@ -4,6 +4,7 @@ SP5 toolchain under Wine.
 
     python3 build.py [--target game|editor|all] [--locale LANG] [--toolchain DIR]
                      [--icon-from EXE ...] [--jobs N] [--out DIR]
+                     [--fix-bugs | --no-fix-bugs]
 
 `--target` selects the program (build.json `targets`; default: the game).
 The editor shares the BASE library and the kbwin, REQUEST and wingraph
@@ -13,13 +14,16 @@ libraries), wing10/ and dx1/ (the WinG and DirectX 1 SDK files), as in the
 hash-pinned release the flake fetches. `--locale` selects the language
 compiled into the program, one of locales/<LANG>.json (default: ru, the
 retail program): its catalog resolves every `localization::Tr("id")` to
-literals in the language's Windows code page under build/<LANG>/localized/,
+literals in the language's Windows code page under build/<LANG>/localized/
+(sources without a catalog have their one language written out there),
 and the program is build/<LANG>/HEROES.EXE or build/<LANG>/EDITOR.EXE
 (`--out` replaces build/); the source files are never rewritten. Resources
 compile with llvm-rc and llvm-cvtres in the language's resource language.
 The icons are retail assets: `--icon-from` names your HEROES.EXE and/or
 EDITOR.EXE (repeatable; each program takes the icon of the file with its
 name); without it the program carries its menus and About box but no icon.
+`--fix-bugs` sets HOMM1_FIX_BUGS, which turns on the fixes in
+docs/optional-fixes.md; FIX_BUGS is this branch's default.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -36,6 +41,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "build"
+FIX_BUGS = True
 
 
 def windows(path: Path) -> str:
@@ -77,7 +83,7 @@ class Wine:
             raise SystemExit(f"{tool} failed for {expect.name}:\n{output}")
 
 
-def compile_unit(wine: Wine, target: str, unit: dict) -> Path:
+def compile_unit(wine: Wine, target: str, unit: dict, defines: list[str]) -> Path:
     source = OUT / "localized" / unit["source"]
     obj = OUT / target / "obj" / f"{unit['unit']}.obj"
     obj.parent.mkdir(parents=True, exist_ok=True)
@@ -86,7 +92,7 @@ def compile_unit(wine: Wine, target: str, unit: dict) -> Path:
             wine.run("ML.EXE", ["/nologo", "/c", f"/Fo{windows(obj)}", windows(source)],
                      Path(scratch), obj)
         else:
-            wine.run("CL.EXE", [*unit["flags"], f"/Fo{windows(obj)}", windows(source)],
+            wine.run("CL.EXE", [*unit["flags"], *defines, f"/Fo{windows(obj)}", windows(source)],
                      Path(scratch), obj)
     print(f"  {target}: {unit['unit']}", flush=True)
     return obj
@@ -152,8 +158,27 @@ def icon_group(executable: Path) -> bytes:
     return header + images
 
 
+class WrittenText:
+    """The text of sources that spell it out in one language, as UTF-8
+    literals. VC6 copies literal bytes, so it gets every other character than
+    ASCII as its byte in the language's Windows code page. llvm-rc reads the
+    resource scripts as they are."""
+
+    def render(self, text: str, *, locale: str, expanded: bool = False) -> str:
+        page = json.loads((ROOT / "locales" / f"{locale}.json").read_text(encoding="utf-8"))
+        encoding = f"cp{page['codepage']}"
+        return re.sub(r"[^\x00-\x7f]", lambda m: "".join(
+            f"\\{byte:03o}" for byte in m.group().encode(encoding)), text)
+
+    def render_resource(self, text: str, *, locale: str) -> str:
+        return text
+
+
 def load_catalog():
-    """The validated catalog; every problem is reported at once."""
+    """The validated catalog; every problem is reported at once. Sources
+    without a catalog have their text written out."""
+    if not (ROOT / "catalog.py").is_file():
+        return WrittenText()
     from catalog import Catalog
     try:
         return Catalog.load(ROOT)
@@ -162,7 +187,8 @@ def load_catalog():
 
 
 def resources(target: str, script_path: str, icon_from: Path | None, locale: str) -> Path:
-    script = load_catalog().render_resource((ROOT / script_path).read_text(), locale=locale)
+    script = load_catalog().render_resource((ROOT / script_path).read_text(encoding="utf-8"),
+                                            locale=locale)
     stage = OUT / target / "rsrc"
     stage.mkdir(parents=True, exist_ok=True)
     icon = next((line.split('"')[1] for line in script.split("\n")
@@ -174,9 +200,9 @@ def resources(target: str, script_path: str, icon_from: Path | None, locale: str
         script = "\n".join(line for line in script.split("\n")
                            if "ICON" not in line.split('"')[0])
     rc = stage / Path(script_path).name
-    rc.write_text(script)
+    rc.write_text(script, encoding="utf-8")
     res, obj = stage / f"{target}.res", stage / f"{target}_res.obj"
-    subprocess.run(["llvm-rc", "-no-preprocess", "/fo", str(res), str(rc)], check=True)
+    subprocess.run(["llvm-rc", "-no-preprocess", "/C", "65001", "/fo", str(res), str(rc)], check=True)
     subprocess.run(["llvm-cvtres", "/machine:x86", f"/out:{obj}", str(res)], check=True)
     return obj
 
@@ -190,8 +216,9 @@ def prepare_sources(locale: str):
             target = OUT / "localized" / source.relative_to(ROOT)
             target.parent.mkdir(parents=True, exist_ok=True)
             if source.suffix in (".cpp", ".h", ".c", ".hpp", ".inc"):
-                text = catalog.render(source.read_text(), locale=locale, expanded=True)
-                target.write_text(text)
+                text = catalog.render(source.read_text(encoding="utf-8"), locale=locale,
+                                      expanded=True)
+                target.write_text(text, encoding="utf-8")
             else:
                 shutil.copyfile(source, target)
 
@@ -251,7 +278,11 @@ def build() -> int:
     parser.add_argument("--locale", default=manifest.get("locale", "ru"),
                         choices=sorted(p.stem for p in (ROOT / "locales").glob("*.json")),
                         help="the language (locales/LANG.json; default: %(default)s)")
+    parser.add_argument("--fix-bugs", action=argparse.BooleanOptionalAction, default=FIX_BUGS,
+                        help="turn on the optional fixes, docs/optional-fixes.md "
+                             "(default: %(default)s)")
     args = parser.parse_args()
+    defines = [f"/DHOMM1_FIX_BUGS={int(args.fix_bugs)}"]
     OUT = args.out.resolve() / args.locale
     if args.toolchain is None or not (args.toolchain / compiler / "bin/CL.EXE").is_file():
         parser.error(f"--toolchain (or HOMM1_TOOLCHAIN) must hold {compiler}/bin/CL.EXE; "
@@ -274,7 +305,7 @@ def build() -> int:
         print(f"{target}: compiling {len(units)} units", flush=True)
         with ThreadPoolExecutor(args.jobs) as pool:
             objects = dict(zip((u["unit"] for u in units),
-                               pool.map(lambda u: compile_unit(wine, target, u), units)))
+                               pool.map(lambda u: compile_unit(wine, target, u, defines), units)))
         rsrc = resources(target, contract["resources"], icon_of.get(target), args.locale)
         print(f"built {link(wine, target, contract, objects, rsrc)}", flush=True)
     return 0

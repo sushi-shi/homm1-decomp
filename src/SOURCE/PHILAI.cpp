@@ -248,6 +248,7 @@ void philAI::CheckBuyStuff(void) {
         // A boat can only be launched onto a free dock: nothing there and no
         // hero standing on it.
         if ((dockTown->m_buildings & (1 << BUILDING_SLOT_SHIPYARD))
+            && dockTown->m_y + 1 < MAP_CELL_GRID_SIZE
             && gGame->m_map[dockTown->m_x - 1][dockTown->m_y + 1].m_triggerType == MAP_OBJECT_NONE
             && !(gGame->m_map[dockTown->m_x - 1][dockTown->m_y + 1].m_flags & MAP_CELL_HERO_CURSOR)
             && gCurPlayerData->m_resources[RESOURCE_GOLD] >= TOWN_BOAT_GOLD_COST

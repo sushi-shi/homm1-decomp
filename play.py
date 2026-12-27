@@ -620,6 +620,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, standalone: bool) -> None:
                             help="rebuild the program even if the sources did not change")
         parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1),
                             help="parallel compiler jobs")
+        parser.add_argument("--fix-bugs", action=argparse.BooleanOptionalAction,
+                            help="build with or without the optional fixes, "
+                                 "docs/optional-fixes.md (default: build.py's)")
     parser.add_argument("--window", action="store_true",
                         help=f"run inside a {DESKTOP} Wine desktop window instead of "
                              "full screen")
@@ -685,8 +688,8 @@ SOURCE_FILES = ("build.py", "build.json", "catalog.py", "heroes.def")
 
 
 def source_fingerprint(root: Path, locale: str, icon: Path | None,
-                       target: str = "game") -> str:
-    digest = hashlib.sha256(f"{target}\0{locale}\0{icon is not None}\0".encode())
+                       target: str = "game", fix_bugs: bool | None = None) -> str:
+    digest = hashlib.sha256(f"{target}\0{locale}\0{icon is not None}\0{fix_bugs}\0".encode())
     paths = [root / name for name in SOURCE_FILES]
     for directory in SOURCE_DIRS:
         paths += sorted(p for p in (root / directory).rglob("*") if p.is_file())
@@ -720,11 +723,13 @@ def launch(argv: list[str] | None = None) -> int:
     def build(icon: Path | None) -> Path | None:
         executable = out / locale / manifest["targets"][target]["executable"]
         stamp = out / locale / f".play-{target}-fingerprint"
-        fingerprint = source_fingerprint(root, locale, icon, target)
+        fingerprint = source_fingerprint(root, locale, icon, target, args.fix_bugs)
         command = [sys.executable, str(root / "build.py"), "--target", target,
                    "--locale", locale, "--out", str(out), "--jobs", str(args.jobs)]
         if icon is not None:
             command += ["--icon-from", str(icon)]
+        if args.fix_bugs is not None:
+            command.append("--fix-bugs" if args.fix_bugs else "--no-fix-bugs")
         if not args.rebuild and executable.is_file() and stamp.is_file() \
                 and stamp.read_text() == fingerprint:
             say(f"{executable} is up to date")

@@ -4887,10 +4887,11 @@ void advManager::ViewWorld(
                                         lettersIcons->DrawToBuffer(
                                             screenX,
                                             rowPixelY,
+                                            // The cell names the hero; the hero's record names the mine.
                                             (gGame
-                                                ->m_mines[gGame->m_heroRecs[cell->m_objectMetadata]
-                                                              .m_locationMetadata]
-                                                .type),
+                                                 ->m_mines[gGame->m_heroRecs[cell->m_objectMetadata]
+                                                               .m_locationMetadata]
+                                                 .type),
                                             ICON_DRAW_NORMAL,
                                             ICON_DRAW_OFFSET_FULL
                                         );
@@ -4962,10 +4963,11 @@ void advManager::ViewWorld(
                                         lettersIcons->DrawToBuffer(
                                             screenX,
                                             rowPixelY,
+                                            // The cell names the hero; the hero's record names the mine.
                                             (gGame
-                                                ->m_mines[gGame->m_heroRecs[cell->m_objectMetadata]
-                                                              .m_locationMetadata]
-                                                .type),
+                                                 ->m_mines[gGame->m_heroRecs[cell->m_objectMetadata]
+                                                               .m_locationMetadata]
+                                                 .type),
                                             ICON_DRAW_NORMAL,
                                             ICON_DRAW_OFFSET_FULL
                                         );
@@ -6037,11 +6039,20 @@ void advManager::TeleportTo(i32 x, i32 y, i32) {
     }
     if (savedShow)
         HideRoute(true, true, true);
+#if HOMM1_FIX_BUGS
+    // DemobilizeCurrHero puts the hero down at the view's centre, so the view
+    // has to follow a teleport that is not shown too.
+    m_mapOriginX = x - ADVMGR_VIEW_CENTER;
+    m_mapOriginY = y - ADVMGR_VIEW_CENTER;
+    if (gShowIt)
+        DelayMilli(90);
+#else
     if (gShowIt) {
         m_mapOriginX = x - ADVMGR_VIEW_CENTER;
         m_mapOriginY = y - ADVMGR_VIEW_CENTER;
         DelayMilli(90);
     }
+#endif
     mapHero->m_x = x;
     mapHero->m_y = y;
     gGame->SetVisibility(
@@ -6133,6 +6144,7 @@ void advManager::TownGate(void) {
     hero* targetHero;
     i32 dist;
     i32 townSlot;
+    i8 townId;
     i32 i;
     i32 nearestDistance;
 
@@ -6155,9 +6167,17 @@ void advManager::TownGate(void) {
     }
     if (townSlot == TOWN_GATE_NO_TOWN) {
         NormalDialog(localization::Tr("adventure.town_gate.no_town"), NORMAL_DIALOG_TYPE_OK);
+#if HOMM1_FIX_BUGS
         return;
+#endif
+        // The original looked up entry -1 of the town list, which is the byte
+        // before it. That is 0 for a player without towns, so the hero goes
+        // to the map's first town.
+        townId = gCurPlayerData->m_townLocatorPage;
+    } else {
+        townId = gCurPlayerData->m_townIds[townSlot];
     }
-    if (gGame->m_castleRecs[gCurPlayerData->m_townIds[townSlot]].m_occupyingHeroId
+    if (gGame->m_castleRecs[townId].m_occupyingHeroId
         != TOWN_OCCUPYING_HERO_NONE) {
         NormalDialog(
             localization::Tr("adventure.town_gate.occupied"),
@@ -6168,15 +6188,15 @@ void advManager::TownGate(void) {
     }
     PlayMusic(MUSIC_TRACK_TELEPORT);
     TeleportTo(
-        gGame->m_castleRecs[gCurPlayerData->m_townIds[townSlot]].m_x,
-        gGame->m_castleRecs[gCurPlayerData->m_townIds[townSlot]].m_y,
+        gGame->m_castleRecs[townId].m_x,
+        gGame->m_castleRecs[townId].m_y,
         0
     );
     targetHero->UseSpell(SPELL_TOWN_GATE);
-    gGame->m_castleRecs[gCurPlayerData->m_townIds[townSlot]].m_occupyingHeroId = targetHero->m_id;
-    gGame->m_castleRecs[gCurPlayerData->m_townIds[townSlot]].GiveSpells();
+    gGame->m_castleRecs[townId].m_occupyingHeroId = targetHero->m_id;
+    gGame->m_castleRecs[townId].GiveSpells();
     targetHero->m_locationType = MAP_EVENT_TRIGGER(MAP_OBJECT_TOWN);
-    targetHero->m_locationMetadata = gCurPlayerData->m_townIds[townSlot];
+    targetHero->m_locationMetadata = townId;
     PlayMusic(TERRAIN_MUSIC_TRACK(m_currentTerrain));
 }
 

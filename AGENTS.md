@@ -11,6 +11,7 @@ Visual C++ 6.0 SP5 toolchain under Wine.
 nix develop                     # Wine, LLVM, Python and the pinned VC6 toolchain
 python3 build.py                # build/ru/HEROES.EXE; --locale en, --icon-from EXE
 python3 build.py --target all   # also build/ru/EDITOR.EXE
+python3 build.py --no-fix-bugs  # without the optional fixes; build both ways
 nix run .#play -- --game PATH   # build and run the game; later runs drop --game
 nix run .#editor -- --window    # the editor, in a 640x480 Wine desktop
 python3 catalog.py check        # every language's catalog
@@ -37,8 +38,12 @@ There is no test suite here: `new-world` and `new-world-te` carry the tests.
 
 ## Branch rules
 
-- `engine-buka-2003` and `new-world` keep the original's behaviour. This branch
-  and `new-world-te` fix bugs as normal code.
+- The edition's own changes, its bug fixes among them (`docs/te/changes.tsv`),
+  are always on.
+- `engine-buka-2003` and `new-world` keep the original's other bugs unless they
+  are built with `HOMM1_FIX_BUGS`. This branch and `new-world-te` turn it on by
+  default. A new fix that is not part of the edition goes to `engine-buka-2003`,
+  behind the switch ([docs/optional-fixes.md](docs/optional-fixes.md)).
 - Make a change to the edition here first, then apply it on `new-world-te`.
 - These programs need the original's Smacker, Miles and Audiere DLLs, as the
   original did.

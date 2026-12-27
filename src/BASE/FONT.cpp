@@ -280,10 +280,11 @@ i32 font::LineWidth(char* text) {
                          + FONT_GLYPH_ADVANCE_SPACING;
             position++;
         }
-        // A line break ends the inner scan; the widths of all lines are
-        // summed.
+#if HOMM1_FIX_BUGS
+        // The inner loop stops at a line break, and without this for good.
         if (chars[position] == '\n')
             position++;
+#endif
     }
     return widthUsed;
 }
