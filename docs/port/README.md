@@ -17,7 +17,7 @@ only its toolchain and packages. The Visual C++ 6 build of `HEROES.EXE` and
   [text catalog](#the-text-catalog)
 - [Architecture](#architecture)
 - [Status](#status)
-- [Keeping up with the source branch](#keeping-up-with-the-source-branch)
+- [Keeping up with the engine branch](#keeping-up-with-the-engine-branch)
 - [Porting lessons](lessons.md): the defect classes a port of this code runs
   into and the guard for each
 - [Differences from the original](divergences.md)
@@ -565,7 +565,7 @@ src/PLATFORM/Web        the browser build's page and its file system setup
 src/PORT                native replacements of the Windows-bound units
 tools/port              localize.py (game text), units.py (each program's
                         units from build.json), menus.py (menus from the
-                        .rc scripts), sync.sh, serial_interop.py
+                        .rc scripts), serial_interop.py
 tools/help              homm1-hlp2html, the converter on the command line
 nix                     the Windows and browser builds and checks, the installer
 tests/port              ctest programs; web_smoke.py (the browser build)
@@ -668,41 +668,42 @@ with strict warnings as errors; see [lessons.md](lessons.md).
 | Browser | Chromium and Firefox (headless): the page stores the player's files, the game reaches the main menu, a new game the adventure map, the intro movie plays, audio starts on the click, the shipped save loads and saves back to IndexedDB, the help opens in a new tab, the editor opens. |
 | macOS | Not built yet. |
 
-## Keeping up with the source branch
+## Keeping up with the engine branch
 
-`source-buka-2003` is generated from `decomp-buka-2003` and is replaced by a
-new single root commit each time it is regenerated. The port merges each new
-root, with the root it merged last as the merge base, so the merge brings in
-exactly what the regeneration changed:
+`source-buka-2003` is generated from `decomp-buka-2003`, `engine-buka-2003`
+merges it, and `new-world` merges the engine. In a checkout of
+`decomp-buka-2003`:
 
 ```sh
-git fetch origin source-buka-2003
-old=$(git log -1 --format=%H --grep='^Generated-By: homm1 clean$' port)   # the last merged root
-git merge-recursive "$old" -- port origin/source-buka-2003
+homm1 ripple merge new-world
 ```
 
-`git merge-recursive` leaves the result (and any conflicts) in the working
-tree; commit it with the new root as the second parent. Then rebuild both
-programs and run the tests:
+This merges the engine's tip in a checkout under `build/ripple/`, then checks
+the text catalog, runs `nix flake check`, and builds the browser version and
+both Visual C++ 6 programs
+([guide](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/tooling/ripple.md#merge)).
+Run the tests on game data yourself, there or after the merge:
 
 ```sh
-nix develop -c python3 build.py --target all      # Visual C++ 6 HEROES.EXE, EDITOR.EXE
 nix develop .#port -c cmake -S . -B build/port -G Ninja
 nix develop .#port -c ninja -C build/port
 HOMM1_DATA=... nix develop .#port -c ctest --test-dir build/port
 ```
 
-`tools/port/sync.sh` runs the merge and both builds. Conflicts arise where
-the regenerated source changed the lines a port commit edits; resolve them in
-favour of the new source and re-apply the port's intent. Renames also reach
-code only the port has (`src/PORT`, the record codecs, the tests) and the
-`*Host.h` headers, which hold the Windows part of split headers: list the
-identifiers the old root has and the new one lacks, and look for them in the
-merged tree. New Windows calls in shared units show up as native compile
-errors (the shared units no longer see `windows.h`); renamed host functions
-show up as link errors. Port changes that leave the Visual C++ output
-byte-identical (the header splits, for example) can be made on
-`decomp-buka-2003` instead, which shrinks the merge.
+Conflicts arise where the incoming source changed the lines a commit here
+edits; resolve them in favour of the new source and re-apply this branch's
+intent. Renames also reach code only this branch has (`src/PORT`, the record
+codecs, the tests) and the `*Host.h` headers, which hold the Windows part of
+split headers: list the identifiers the old engine has and the new one lacks,
+and look for them in the merged tree. New Windows calls in shared units show up
+as native compile errors (the shared units no longer see `windows.h`); renamed
+host functions show up as link errors. A change that leaves the Visual C++
+output byte-identical (the header splits, for example) can be made on
+`decomp-buka-2003` instead, and one that leaves the behaviour the same on
+`engine-buka-2003`; both shrink later merges.
+
+Until the engine branch existed, this branch (then `port`) merged each
+regenerated source itself. What those merges ran into:
 
 The first two regenerations were replayed instead (`git rebase --onto NEW OLD`),
 which rewrote the port's history. The first (`b0488801` to `52922394`, which
