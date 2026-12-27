@@ -244,7 +244,11 @@ void CheckEndOfGame() {
 
 // Every hero cell names a living hero standing there: a cell left behind
 // by a hero that moved, died or was dismissed is drawn and visited as a
-// hero without an owner.
+// hero without an owner. The original leaves such cells behind (starting heroes
+// and boats in docs/optional-fixes.md), so without HOMM1_FIX_BUGS they are
+// logged and are no finding.
+const char* const kMapHero = HOMM1_FIX_BUGS ? "FINDING map-hero" : "original map-hero";
+
 void CheckMapConsistency(int day, const char* when) {
     for (int x = 0; x < MAP_CELL_GRID_SIZE; x++) {
         for (int y = 0; y < MAP_CELL_GRID_SIZE; y++) {
@@ -253,13 +257,13 @@ void CheckMapConsistency(int day, const char* when) {
                 continue;
             int id = cell.m_objectMetadata;
             if (id >= GAME_HERO_COUNT) {
-                Progress("FINDING map-hero: day %d %s: cell %d,%d names hero %d", day, when, x, y, id);
+                Progress("%s: day %d %s: cell %d,%d names hero %d", kMapHero, day, when, x, y, id);
                 continue;
             }
             const hero& theHero = gGame->m_heroRecs[id];
             if (theHero.m_owner < 0 || theHero.m_x != x || theHero.m_y != y)
-                Progress("FINDING map-hero: day %d %s: cell %d,%d names hero %d (owner %d at %d,%d)",
-                         day, when, x, y, id, theHero.m_owner, theHero.m_x, theHero.m_y);
+                Progress("%s: day %d %s: cell %d,%d names hero %d (owner %d at %d,%d)",
+                         kMapHero, day, when, x, y, id, theHero.m_owner, theHero.m_x, theHero.m_y);
         }
     }
 }

@@ -114,7 +114,9 @@ endif()
 # with scripted input, through a battle, comparing state hashes at every
 # hand-off (needs HOMM1_DATA).
 add_test(NAME net_game_test
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/net_game_test.py $<TARGET_FILE:homm1>)
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/net_game_test.py $<TARGET_FILE:homm1>
+    ${HOMM1_TEST_SETTING}
+  COMMAND_EXPAND_LISTS)
 set_tests_properties(net_game_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
 
 # The game importer's archive handling (nix/game-data.py), with a stand-in

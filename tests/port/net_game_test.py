@@ -2,7 +2,7 @@
 """Two native instances play network, direct-connection and modem games on
 localhost, driven by scripted input, and must agree on the game state.
 
-    net_game_test.py HEROES_BINARY [--keep DIR]
+    net_game_test.py HEROES_BINARY [--fixed] [--keep DIR]
 
 Needs $HOMM1_DATA (the game folder). Without it the test is
 skipped (exit 77). Each instance runs headless in its own copy of the game
@@ -20,9 +20,13 @@ hash of what both peers must agree on (REMOTE.h).
    the time is up.
 3. The same start as 1 over a direct connection and over the modem.
 
-At every hand-off the hashes of the save sent, received and loaded must be
-equal, and a battle's outcome (result, armies as fought, heroes) must hash
-the same on both sides.
+A battle's outcome (result, armies as fought, heroes) must hash the same on
+both sides, and at every hand-off the save received must be the one loaded.
+
+Built with HOMM1_FIX_BUGS (--fixed), the program must also receive exactly the
+save that was sent. Without it, two bugs of the original must show, and nothing
+else may differ: some spaces of the save arrive as other bytes, and the last
+four packed bytes are not sent, so the end of the save is made up.
 """
 from __future__ import annotations
 
@@ -55,6 +59,9 @@ HERO = 182
 TOWN = 55
 CELL = 10
 GRID = 72
+# What the four packed bytes that the original does not send can unpack to: a
+# repeat is at most 60 bytes long, and its code takes more than a byte.
+UNSENT = 4 * 60
 HEROES = 36
 TOWNS = 36
 TRIGGER_HERO = 0x80 | 61
@@ -120,6 +127,9 @@ class Instance:
         assert self.process is not None
         return self.process.wait()
 
+    def dumps(self, event: str) -> list[bytes]:
+        return [path.read_bytes() for path in sorted(self.root.glob(f"net.trace.*.{event}"))]
+
     def events(self) -> list[tuple[str, str]]:
         result = []
         for line in self.trace.read_text().splitlines():
@@ -142,8 +152,44 @@ def run_pair(binary: Path, host: Instance, guest: Instance, host_script: str, gu
     return True
 
 
-def check_handoffs(phase: str, sender: Instance, receiver: Instance, minimum: int) -> list[str]:
-    """Every save the sender sent must arrive and load with the same hash."""
+class Transfer:
+    """How the saves have to arrive, and what the original's two bugs changed."""
+
+    def __init__(self, fixed: bool):
+        self.fixed = fixed
+        self.spaces = 0
+        self.ends = 0
+
+    def check(self, sent: bytes, received: bytes) -> str | None:
+        """What is wrong with a received save."""
+        if len(sent) != len(received):
+            return f"sent {len(sent)} bytes, received {len(received)}"
+        changed = [i for i in range(len(sent)) if sent[i] != received[i]]
+        if self.fixed:
+            return f"{len(changed)} bytes differ, the first at {changed[0]}" if changed else None
+        end = len(sent) - UNSENT
+        other = [i for i in changed if i < end and sent[i] != ord(" ")]
+        if other:
+            return f"{len(other)} bytes differ that the original sends, the first at {other[0]}"
+        self.spaces += sum(i < end for i in changed)
+        self.ends += any(i >= end for i in changed)
+        return None
+
+    def missing(self) -> list[str]:
+        """The bugs of the original that did not show."""
+        if self.fixed:
+            return []
+        errors = []
+        if not self.spaces:
+            errors.append("original: no space of a save arrived as another byte")
+        if not self.ends:
+            errors.append("original: the end of every save arrived")
+        return errors
+
+
+def check_handoffs(phase: str, sender: Instance, receiver: Instance, minimum: int,
+                   transfer: Transfer) -> list[str]:
+    """Every save the sender sent must arrive and be loaded."""
     sent = [value for event, value in sender.events() if event == "send"]
     received = [value for event, value in receiver.events() if event == "receive"]
     loaded = [value for event, value in receiver.events() if event == "load"]
@@ -152,10 +198,11 @@ def check_handoffs(phase: str, sender: Instance, receiver: Instance, minimum: in
     if count < minimum:
         errors.append(f"{phase}: {sender.name} -> {receiver.name}: {count} hand-offs, "
                       f"expected at least {minimum} (sent {len(sent)}, received {len(received)})")
+    for index, (out, back) in enumerate(zip(sender.dumps("send"), receiver.dumps("receive"))):
+        wrong = transfer.check(out, back)
+        if wrong:
+            errors.append(f"{phase}: hand-off {index} {sender.name} -> {receiver.name}: {wrong}")
     for index in range(count):
-        if sent[index] != received[index]:
-            errors.append(f"{phase}: hand-off {index} {sender.name} -> {receiver.name}: sent "
-                          f"{sent[index]}, received {received[index]}")
         if index < len(loaded) and loaded[index] != received[index]:
             errors.append(f"{phase}: hand-off {index} on {receiver.name}: received "
                           f"{received[index]}, state after loading {loaded[index]}")
@@ -227,7 +274,8 @@ def serial_setup(role: int) -> list[tuple]:
     return [click(1500, CHOICE[1]), click(1500, CHOICE[2])]
 
 
-def phase_new_game(binary: Path, root: Path, data: Path, connection: str) -> tuple[list[str], bytes]:
+def phase_new_game(binary: Path, root: Path, data: Path, connection: str,
+                   transfer: Transfer) -> tuple[list[str], bytes]:
     host, guest = Instance(root, f"{connection}-host", data), Instance(root, f"{connection}-guest", data)
     port = free_port()
     host_arguments = ["--port", str(port)]
@@ -261,13 +309,13 @@ def phase_new_game(binary: Path, root: Path, data: Path, connection: str) -> tup
     if not run_pair(binary, host, guest, host_script, guest_script, host_arguments,
                     guest_arguments, 240):
         return [f"{connection}: an instance failed"], b""
-    errors = check_handoffs(connection, host, guest, 1)
-    errors += check_handoffs(connection, guest, host, minimum_back)
-    dumps = sorted(host.root.glob("net.trace.*.send"))
-    return errors, dumps[0].read_bytes() if dumps else b""
+    errors = check_handoffs(connection, host, guest, 1, transfer)
+    errors += check_handoffs(connection, guest, host, minimum_back, transfer)
+    dumps = host.dumps("send")
+    return errors, dumps[0] if dumps else b""
 
 
-def phase_battle(binary: Path, root: Path, data: Path, save: bytes) -> list[str]:
+def phase_battle(binary: Path, root: Path, data: Path, save: bytes, transfer: Transfer) -> list[str]:
     host, guest = Instance(root, "battle-host", data), Instance(root, "battle-guest", data)
     games = find(host.game, "GAMES")
     if games is None:
@@ -298,8 +346,8 @@ def phase_battle(binary: Path, root: Path, data: Path, save: bytes) -> list[str]
                     300):
         return ["battle: an instance failed"]
     errors = check_battles("battle", host, guest, 1)
-    errors += check_handoffs("battle", host, guest, 2)
-    errors += check_handoffs("battle", guest, host, 1)
+    errors += check_handoffs("battle", host, guest, 2, transfer)
+    errors += check_handoffs("battle", guest, host, 1, transfer)
     return errors
 
 
@@ -307,6 +355,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("binary", type=Path)
+    parser.add_argument("--fixed", action="store_true", help="the program is built with HOMM1_FIX_BUGS")
     parser.add_argument("--keep", type=Path, help="run in DIR and keep it")
     args = parser.parse_args()
     data = os.environ.get("HOMM1_DATA")
@@ -314,17 +363,19 @@ def main() -> int:
         print("skipped: needs HOMM1_DATA")
         return 77
     binary = args.binary.resolve()
+    transfer = Transfer(args.fixed)
     with tempfile.TemporaryDirectory() as scratch:
         root = args.keep.resolve() if args.keep else Path(scratch)
         root.mkdir(parents=True, exist_ok=True)
-        errors, save = phase_new_game(binary, root, Path(data), "network")
+        errors, save = phase_new_game(binary, root, Path(data), "network", transfer)
         if save:
-            errors += phase_battle(binary, root, Path(data), save)
+            errors += phase_battle(binary, root, Path(data), save, transfer)
         else:
             errors.append("network: the host sent no save")
         for connection in ("direct", "modem"):
-            phase_errors, _ = phase_new_game(binary, root, Path(data), connection)
+            phase_errors, _ = phase_new_game(binary, root, Path(data), connection, transfer)
             errors += phase_errors
+        errors += transfer.missing()
         for instance in sorted(root.glob("*/net.trace")):
             print(f"{instance.parent.name}:")
             for line in instance.read_text().splitlines():
@@ -333,7 +384,12 @@ def main() -> int:
         for error in errors:
             print(f"FAIL: {error}")
         return 1
-    print("ok: both sides agreed at every hand-off and on every battle")
+    if args.fixed:
+        print("ok: both sides agreed at every hand-off and on every battle")
+    else:
+        print("ok: both sides agreed on every battle; as in the original, "
+              f"{transfer.spaces} spaces arrived as other bytes and the end of {transfer.ends} saves "
+              "was made up")
     return 0
 
 
