@@ -116,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\noptions: --image {game,editor} selects the retail image (default game)")
         print("\ncommands: init inspect toolchain configure build link match play labels "
               "model delink compare audit sema walls permute lsp ghidra verify workflow clean "
-              "localization tool")
+              "ripple localization tool")
         return 0 if argv else 2
     cmd, rest = argv[0], argv[1:]
     if cmd == "init":
@@ -143,6 +143,9 @@ def main(argv: list[str] | None = None) -> int:
     if cmd == "clean":
         from homm1.clean.run import main as clean_main
         return clean_main(rest)
+    if cmd == "ripple":
+        from homm1.ripple import main as ripple_main
+        return ripple_main(rest)
     if cmd == "audit":
         audits = {"bool-fields": "bool_fields", "census": "census",
                   "dna-bands": "dna_bands", "placements": "placements",

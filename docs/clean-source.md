@@ -20,8 +20,12 @@ commit. `--working-tree` previews tracked and staged files, but it cannot
 publish. Output inside the checkout must be a child of `build/`. An existing
 output is replaced only when it carries the generator's marker.
 
-`source-buka-2003` is the base for later branches (a cross-platform port and
-`source-te`). Change the source on `decomp-buka-2003`, then regenerate.
+`source-buka-2003` is the base of the hand-edited branches: `engine-buka-2003`
+merges it, and `new-world` and the Tournament Edition branches follow from
+there. Change the source on `decomp-buka-2003`, then run
+[`homm1 ripple export`](tooling/ripple.md#export), which verifies, publishes
+and checks a fresh clone. Nothing uses `classic-buka-2003`; generate it when a
+reader wants it.
 
 The trees carry their own build, not this branch's tooling. The
 game-behaviour gate (`homm1 verify behaviour`,
@@ -176,13 +180,15 @@ worktree changes. The default branch is `<variant>-buka-2003`. The commit
 message records `Generated-By: homm1 clean` and `Source-Commit:`.
 
 - Each export goes on top of the last one, so the branch only moves forward
-  and the hand-edited branches merge it like any other upstream. `fff0f1429`
+  and `engine-buka-2003` merges it like any other upstream. `fff0f1429`
   (2026-12-12) and the exports before it were root commits that replaced the
   branch.
 - An identical regeneration from the same commit is a no-op.
-- The command refuses a branch that is checked out in any worktree, and a
-  branch whose tip it did not generate.
-- It never pushes. Update a remote with a plain fast-forward push.
+- The command refuses a branch that is checked out in any worktree, a branch
+  whose tip it did not generate, and a branch that
+  [config/branches.toml](../config/branches.toml) gives merges.
+- It never pushes. `homm1 ripple export --push` pushes a fast-forward after its
+  checks.
 
 ## Standalone build
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "HoMM1 Ripple"
+  short_description: "Carry a change through the repository's branches"
+  default_prompt: "Use $ripple to report which HoMM1 branches are behind and carry the latest change to them, without pushing."

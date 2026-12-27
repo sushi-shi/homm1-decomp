@@ -1,0 +1,190 @@
+# Start a change on the branch that owns it. `homm1 ripple` carries it
+# downstream (docs/tooling/ripple.md, .agents/skills/ripple/SKILL.md).
+#
+#   decomp --export--> source --merge--> engine --merge--> new-world
+#      |                                   |                 |
+#      +--report--> Win95 1.0, 1.1, 1.2    +--merge--> TE    +--merge--> TE
+#      +--report--> classic
+#
+# TE is the Tournament Edition.
+# A branch is `ref = "<branch name>"`, or `planned = true` until it exists.
+# An edge's kind says how its downstream branch takes the upstream's work:
+#   export  generated from the upstream (`homm1 clean --verify --publish`)
+#   merge   merges the upstream tip
+#   none    not kept in step by this tool; reported only
+# A check's `run` command must succeed in a fresh checkout of the result.
+
+remote = "origin"
+
+[branch.decomp]
+ref = "decomp-buka-2003"
+about = "Byte-exact Buka 2003 reconstruction, evidence and matching tools"
+
+[branch.source]
+ref = "source-buka-2003"
+about = "Generated C++ of the game and the editor. Never edit by hand."
+
+[branch.engine]
+ref = "engine-buka-2003"
+about = "Small C++ improvements. Keep the original behaviour, bugs and file formats by default."
+
+[branch.new-world]
+ref = "new-world"
+about = "Large refactors and the native Linux, Windows and browser versions"
+
+[branch.te]
+ref = "engine-te"
+about = "Tournament Edition for Windows, on the engine"
+
+[branch.new-world-te]
+ref = "new-world-te"
+about = "Tournament Edition on New World"
+
+[branch."win95-1.0"]
+ref = "decomp-win95-1.0"
+about = "Win95 1.0 (February 1996) reconstruction"
+
+[branch."win95-1.1"]
+ref = "decomp-win95-1.1"
+about = "Win95 1.1 (May 1996) reconstruction"
+
+[branch."win95-1.2"]
+ref = "decomp-win95-1.2"
+about = "Win95 1.2 (August 1997) reconstruction"
+
+[branch."source-win95-1.0"]
+ref = "source-win95-1.0"
+about = "C++ generated from the Win95 1.0 reconstruction"
+
+[branch.classic]
+ref = "classic-buka-2003"
+about = "Reading view of the source with the Russian text written out; does not build"
+
+[[edge]]
+from = "decomp"
+to = "source"
+kind = "export"
+
+# `homm1 clean --verify` has compared the tree with the matching build before
+# it is committed. These build it again from a fresh clone.
+[[edge.check]]
+name = "Russian game and editor"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--locale", "ru"]
+
+[[edge.check]]
+name = "English game and editor"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--locale", "en"]
+
+[[edge]]
+from = "source"
+to = "engine"
+kind = "merge"
+
+[[edge.check]]
+name = "text catalog"
+run = ["nix", "develop", "-c", "sh", "-c", "python3 catalog.py check && python3 catalog.py update --check"]
+
+[[edge.check]]
+name = "Russian game and editor"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--locale", "ru"]
+
+[[edge.check]]
+name = "English game and editor"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--locale", "en"]
+
+[[edge]]
+from = "engine"
+to = "new-world"
+kind = "merge"
+
+[[edge.check]]
+name = "text catalog"
+run = ["nix", "develop", "-c", "sh", "-c", "python3 catalog.py check && python3 catalog.py update --check"]
+
+# The Linux build with its tests, the same with sanitizers, the Windows build
+# with its tests, and the launcher.
+[[edge.check]]
+name = "native builds and tests"
+run = ["nix", "flake", "check"]
+
+[[edge.check]]
+name = "browser build"
+run = ["nix", "build", "--no-link", ".#wasm"]
+
+[[edge.check]]
+name = "Visual C++ 6 game and editor"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all"]
+
+[[edge]]
+from = "engine"
+to = "te"
+kind = "merge"
+
+[[edge.check]]
+name = "text catalog"
+run = ["nix", "develop", "-c", "sh", "-c", "python3 catalog.py check && python3 catalog.py update --check"]
+
+[[edge.check]]
+name = "Russian game and editor"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--locale", "ru"]
+
+[[edge.check]]
+name = "English game and editor"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--locale", "en"]
+
+[[edge]]
+from = "new-world"
+to = "new-world-te"
+kind = "merge"
+
+[[edge.check]]
+name = "text catalog"
+run = ["nix", "develop", "-c", "sh", "-c", "python3 catalog.py check && python3 catalog.py update --check"]
+
+[[edge.check]]
+name = "native builds and tests"
+run = ["nix", "flake", "check"]
+
+[[edge.check]]
+name = "browser build"
+run = ["nix", "build", "--no-link", ".#wasm"]
+
+[[edge.check]]
+name = "Visual C++ 6 game and editor"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all"]
+
+[[edge]]
+from = "te"
+to = "new-world-te"
+kind = "none"
+note = "each change to the edition is made on engine-te and applied again on new-world-te by hand"
+
+[[edge]]
+from = "decomp"
+to = "win95-1.0"
+kind = "none"
+note = "an earlier edition with its own scores; nothing is carried to it"
+
+[[edge]]
+from = "decomp"
+to = "win95-1.1"
+kind = "none"
+note = "an earlier edition with its own scores; nothing is carried to it"
+
+[[edge]]
+from = "decomp"
+to = "win95-1.2"
+kind = "none"
+note = "an earlier edition with its own scores; nothing is carried to it"
+
+[[edge]]
+from = "win95-1.0"
+to = "source-win95-1.0"
+kind = "none"
+note = "generated by `homm1 clean` on decomp-win95-1.0"
+
+[[edge]]
+from = "decomp"
+to = "classic"
+kind = "none"
+note = "generated by `homm1 clean --variant classic --publish` when wanted; nothing uses it"

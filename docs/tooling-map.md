@@ -16,7 +16,8 @@ All Python commands use `scripts/homm1` and the shared usage logger.
 | `ghidra` | `ghidra` | Viewer export and verification |
 | `tool` | `tool` | Individual external-tool drivers and manifest merge |
 | `workflow` | `workflow` | Repository hooks and safe staged formatting |
-| `clean` | `clean` | Clean source tree, VC4 verification and snapshot branch ([clean source](clean-source.md)) |
+| `clean` | `clean` | Clean source tree, VC6 verification and generated branch ([clean source](clean-source.md)) |
+| `ripple` | `ripple` | What each branch lacks from its upstream; exports the source and merges it downstream ([ripple](tooling/ripple.md)) |
 | `localization`, `verify localization` | `graph.localization`, `graph.catalog`, `verify.localization` | Message template and `.po` maintenance; the catalog gate ([localization](localization.md)) |
 | `audit usage`, `audit dna-bands` | `audit` | Usage-logging coverage, DNA census |
 | `audit census`, `audit placements` | `audit` | An image's structural census; game identities placed in another image ([editor](editor.md)) |

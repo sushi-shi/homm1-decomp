@@ -5,8 +5,8 @@ the hand-edited branches merge it like any other upstream. Its tree is a pure
 function of the source commit, which the message records; the source branch's
 own history is not imported. The commit is assembled with Git plumbing in a
 private index, so no worktree is touched. Publication refuses a branch checked
-out anywhere and an existing branch whose tip `homm1 clean` did not generate.
-Nothing is pushed.
+out anywhere, an existing branch whose tip `homm1 clean` did not generate, and
+a branch that config/branches.toml gives merges. Nothing is pushed.
 """
 
 from __future__ import annotations
@@ -16,13 +16,29 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from homm1 import ripple
 from homm1.clean.project import EXECUTABLE
 from homm1.clean.run import PROVENANCE, git
+
+
+def _refuse_merge_branch(repo: Path, branch: str) -> None:
+    """A new engine branch can still point at an export and carry its marker,
+    so its role decides before its first hand edit does."""
+    if not (repo / ripple.CONFIG).is_file():
+        return
+    try:
+        graph = ripple.load_file(repo)
+    except ripple.RippleError as error:
+        raise ValueError(str(error)) from error
+    for edge in graph.edges:
+        if edge.kind == "merge" and edge.down.ref == branch:
+            raise ValueError(f"{branch} takes merges; use `homm1 ripple merge {edge.down.key}`")
 
 
 def publish(repo: Path, files: dict[str, bytes], commit: str, branch: str) -> str:
     """Commit exactly `files` on top of `branch`; return its new tip."""
     git(repo, "check-ref-format", "--branch", branch)
+    _refuse_merge_branch(repo, branch)
     ref = f"refs/heads/{branch}"
     for entry in git(repo, "worktree", "list", "--porcelain").split("\n\n"):
         lines = entry.splitlines()

@@ -9,7 +9,8 @@
 - [Compiler and toolchain](compiler.md), [other builds](builds.md),
   [candidate linking](linker-flags.md),
   [candidate-image checks](image-diff.md), [playing the build](play.md),
-  [generated source branches](clean-source.md).
+  [generated source branches](clean-source.md),
+  [changes between branches](tooling/ripple.md).
 - [Score tracking](match-status.md), [permutation](permuter.md),
   [compiler patterns](patterns/INDEX.md), per-unit
   [equivalence surveys](equivalence/) of non-exact functions.
