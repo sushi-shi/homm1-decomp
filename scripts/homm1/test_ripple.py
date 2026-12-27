@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
 
-from homm1 import ripple
+from homm1 import branch_section, ripple
 from homm1.clean.publish import publish
 from homm1.clean.run import PROVENANCE
 
@@ -485,6 +486,48 @@ class ConfigTests(unittest.TestCase):
             edge = graph.edge_into(branch, "merge")
             self.assertEqual(edge.up.key, upstream)
             self.assertTrue(edge.checks, branch)
+
+    def test_the_drawing_has_the_steps_of_the_graph(self):
+        graph = ripple.load_file(Path(__file__).resolve().parents[2])
+        self.assertEqual({(e.up.key, e.down.key): e.kind for e in graph.edges if e.kind != "none"},
+                         branch_section.DRAWN)
+        self.assertIn(branch_section.GENERATED, [(e.up.key, e.down.key) for e in graph.edges])
+        for key, branch in graph.branches.items():
+            drawn = branch_section.drawing(graph, key)
+            for other in graph.branches.values():
+                self.assertRegex(drawn, rf"(?<![\w-]){re.escape(other.ref)}(?![\w.-])")
+            self.assertEqual(drawn.count("(you are here)"), 1)
+            self.assertIn(f"{branch.ref} (you are here)", drawn)
+            self.assertLessEqual(max(map(len, drawn.split("\n"))), 100)
+
+    def test_the_arrows_meet(self):
+        """Every | stands under what it leaves and over what it reaches."""
+        graph = ripple.load_file(Path(__file__).resolve().parents[2])
+        for key in graph.branches:
+            lines = branch_section.drawing(graph, key).split("\n")
+            for above, line, below in zip(lines, lines[1:], lines[2:] + [""]):
+                for column, mark in enumerate(line):
+                    if mark in "|v":
+                        self.assertNotIn(above[column:column + 1], ("", " "), (key, line))
+                        self.assertNotIn(below[column:column + 1], ("", " "), (key, line))
+
+    def test_the_templates_and_the_readme_have_the_section(self):
+        root = Path(__file__).resolve().parents[2]
+        graph = ripple.load_file(root)
+        for key, name in {"decomp": "README.md", **ripple.TEMPLATES}.items():
+            self.assertEqual(branch_section.found((root / name).read_text()),
+                             branch_section.section(graph, key),
+                             f"run `homm1 ripple readme {key} {name}`")
+
+    def test_the_section_is_replaced_or_put_before_contributing(self):
+        graph = ripple.load_file(Path(__file__).resolve().parents[2])
+        text = branch_section.section(graph, "engine")
+        plain = "# Game\n\n## Build\n\nmake\n\n## Contributing\n\nHelp.\n"
+        once = branch_section.applied(plain, text)
+        self.assertEqual(once, plain.replace("## Contributing", text + "## Contributing"))
+        self.assertEqual(branch_section.applied(once, text), once)
+        with self.assertRaises(ValueError):
+            branch_section.applied("# Game\n", text)
 
     def test_refusals(self):
         with self.assertRaisesRegex(ripple.RippleError, "kind"):

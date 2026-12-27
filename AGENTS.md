@@ -59,7 +59,9 @@ Choose the first branch that owns the change.
 - `source-buka-2003` is generated with `homm1 ripple export`, and
   `classic-buka-2003`, the same code with the Russian text written out in it,
   with `homm1 ripple export classic`. Never edit them by hand. Nothing merges
-  the second.
+  the second. The first is the repository's default branch, so a plain clone and
+  a new pull request land there: check out, and target, the branch that owns the
+  change.
 - `engine-buka-2003` takes small, hand-written C++ improvements: clearer types,
   safer interfaces, simpler control flow. Machine code may change. Keep the
   original behaviour, bugs included, and the save, map and network formats.
@@ -77,6 +79,9 @@ them and [`homm1 ripple`](docs/tooling/ripple.md) takes them, with the
 then `merge new-world`; publish each step before the next. Keep downstream
 edits when resolving a merge. A published engine change only needs the merges
 below it.
+
+Every README has the same drawing and table of the branches. Write them with
+`homm1 ripple readme` ([guide](docs/tooling/ripple.md#readme)), not by hand.
 
 The Win95 1.0, 1.1 and 1.2 branches are earlier editions with their own
 scores. Nothing is carried to them.

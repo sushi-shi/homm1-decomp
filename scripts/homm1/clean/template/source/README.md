@@ -1,11 +1,16 @@
 # Heroes of Might and Magic, Buka 2003
 
-The C++ source of Heroes of Might and Magic for Windows, in the edition that
-Buka released in Russia in 2003, with its scenario editor. It was reconstructed
-from the released programs, and the
+The C++ source of Heroes of Might and Magic, New World Computing's strategy game
+of 1995, for Windows, in the edition that Buka released in Russia in 2003, with
+its scenario editor. It was reconstructed from the released programs, and the
 [reconstruction](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003)
 rebuilds both byte for byte. The text is kept apart from the code, in Russian
 and in English, so the programs can be built in either language.
+
+**To play it on Linux, on today's Windows or in the browser, use
+[`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world).** This
+branch builds the original 32-bit Windows programs. The Tournament Edition and
+the Windows 95 releases are on [other branches](#branches).
 
 You need your own copy of the game for the maps, graphics and sound.
 
@@ -36,6 +41,8 @@ the line numbers in their error messages are those of this source.
 On Linux with [Nix](https://nixos.org/download):
 
 ```sh
+git clone https://github.com/sushi-shi/homm1-decomp.git
+cd homm1-decomp
 nix develop -c python3 build.py                               # the game, in Russian
 nix develop -c python3 build.py --target editor               # the scenario editor
 nix develop -c python3 build.py --target all                  # both
@@ -117,6 +124,50 @@ python3 catalog.py check     # finds missing and wrong entries
 The game draws text with the fonts in its data files. They have ASCII and, in
 Buka's edition, Cyrillic letters. Other letters need new fonts too.
 
+## Branches
+
+```text
+decomp-win95-1.0 ------------------> decomp-win95-1.1
+    |                                    |
+    | export                             v
+    v                                decomp-win95-1.2
+source-win95-1.0                         |
+                                         v
+                                     decomp-buka-2003
+                                         |
+                 +-----------------------+---------+
+                 | export                          | export
+                 v                                 v
+         source-buka-2003 (you are here)   classic-buka-2003
+                 |
+                 | merge
+                 v
+         engine-buka-2003 ----------- merge -----------> engine-te
+                 |
+                 | merge
+                 v
+            new-world ------------- merge -------------> new-world-te
+```
+
+An `export` generates a branch, so nothing is changed there by hand. A `merge`
+carries every change on. An arrow without a word leads to the next release, whose
+reconstruction began from the one before.
+[How changes move between branches](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/tooling/ripple.md)
+
+| Branch | Contents |
+| --- | --- |
+| [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003) | The reconstruction of Buka's edition of 2003, its evidence and tools |
+| `source-buka-2003` | The same source without the tools, generated. It builds in Russian and English. GitHub shows this branch first. |
+| [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003) | The generated source with the Russian text written out in it |
+| [`engine-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/engine-buka-2003) | Small C++ improvements and optional bug fixes. The game plays the same, and saves and maps stay compatible. |
+| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Large refactors and the game for Linux, Windows and the browser |
+| [`engine-te`](https://github.com/sushi-shi/homm1-decomp/tree/engine-te) | The Tournament Edition for Windows, on the engine branch |
+| [`new-world-te`](https://github.com/sushi-shi/homm1-decomp/tree/new-world-te) | The Tournament Edition for Linux, Windows and the browser |
+| [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0) | The reconstruction of the first Windows release, February 1996 |
+| [`source-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0) | Its source without the tools, generated |
+| [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1) | The reconstruction of Win95 1.1, May 1996 |
+| [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2) | The reconstruction of Win95 1.2, August 1997 |
+
 ## Contributing
 
 Changes made here are overwritten by the next export. Choose the branch that
@@ -128,9 +179,8 @@ fits:
 | [`engine-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/engine-buka-2003) | Small C++ improvements and optional bug fixes. The game plays the same, and saves and maps stay compatible. |
 | [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Large refactors and work on the game for Linux, Windows and the browser |
 
-Each branch is merged into the next: decomp, this one, engine, new-world. The
-[full list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches)
-also has the Tournament Edition and the three Windows 95 releases.
+GitHub suggests `source-buka-2003` for a new pull request. Choose one of these
+instead.
 
 ## License
 

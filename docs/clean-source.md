@@ -180,7 +180,7 @@ retail match claim. The game has not been run from a generated executable here.
 ## Publication
 
 `--publish [BRANCH]` commits the tree through a private Git index, so no
-worktree changes. The default branch is `<variant>-buka-2003`. The commit
+worktree changes. Without a name it is `<variant>-buka-2003`. The commit
 message records `Generated-By: homm1 clean` and `Source-Commit:`.
 
 - Each export goes on top of the last one, so the branch only moves forward

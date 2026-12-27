@@ -3,6 +3,7 @@
     homm1 ripple [status] [--fetch] [--json]
     homm1 ripple export [BRANCH] [--push] [--fetch]
     homm1 ripple merge BRANCH [--push] [--fetch]
+    homm1 ripple readme [BRANCH FILE]
 
 Reconstruct the original on decomp. Improve the C++ in small steps on engine
 while keeping the game's behaviour. Use new-world for large refactors and
@@ -27,6 +28,10 @@ The other commands do one edge's step in a checkout under build/ripple/ and
 print what they did. A conflict or a failed check stops them (exit 1) with the
 checkout left in place; a refusal exits 2. Pushes are plain fast-forwards,
 never forced, and only after the edge's checks passed in the same run.
+
+`readme` compares the drawing and the table of branches in every branch's
+README with the ones that branch_section.py makes (exit 1 when one differs),
+or writes them into FILE for BRANCH.
 """
 from __future__ import annotations
 
@@ -42,6 +47,7 @@ import subprocess
 import sys
 import tomllib
 
+from homm1 import branch_section
 from homm1.core.usage import logged
 
 CONFIG = "config/branches.toml"
@@ -743,6 +749,34 @@ def merge(root: Path, graph: Graph, name: str, *, push: bool, fetch_first: bool,
     return 0
 
 
+# ------------------------------------------------------------------ readme
+
+#: The READMEs that this checkout keeps for the branches generated from it.
+TEMPLATES = {"source": "scripts/homm1/clean/template/source/README.md",
+             "classic": "scripts/homm1/clean/template/classic/README.md"}
+
+
+def readme(root: Path, graph: Graph, name: str | None, file: Path | None, log) -> int:
+    """Write the Branches section into `file`, or compare the one of every branch."""
+    if name:
+        branch = graph.branch(name)
+        file.write_text(branch_section.applied(file.read_text(),
+                                               branch_section.section(graph, branch.key)))
+        log(f"wrote the Branches section of {branch.ref} into {file}")
+        return 0
+    git, differ = Git(root), 0
+    for key, branch in graph.branches.items():
+        texts = {f"{branch.ref} {short(tip(git, graph, branch).commit)}": git.run(
+            "show", f"{tip(git, graph, branch).commit}:README.md", check=False).stdout}
+        if key in TEMPLATES:
+            texts[TEMPLATES[key]] = (root / TEMPLATES[key]).read_text()
+        for where, text in texts.items():
+            same = branch_section.found(text) == branch_section.section(graph, key)
+            differ += not same
+            log(f"{where}: {'agrees' if same else 'DIFFERS'}")
+    return 1 if differ else 0
+
+
 # ------------------------------------------------------------------ entry
 
 @logged
@@ -765,7 +799,13 @@ def main(argv=None, root: Path | None = None) -> int:
     p.add_argument("branch", help="engine to merge source, new-world to merge engine")
     p.add_argument("--push", action="store_true", help="push BRANCH (fast-forward only)")
     p.add_argument("--fetch", action="store_true")
+    p = sub.add_parser("readme", help="compare the Branches section of every README, "
+                                      "or write it into one")
+    p.add_argument("branch", nargs="?", help="the branch whose README FILE is")
+    p.add_argument("file", nargs="?", type=Path)
     args = parser.parse_args(argv)
+    if args.command == "readme" and bool(args.branch) != bool(args.file):
+        parser.error("readme takes BRANCH and FILE, or neither")
     if root is None:
         from homm1.core.paths import REPO as root
     root = Path(root).resolve()
@@ -777,6 +817,8 @@ def main(argv=None, root: Path | None = None) -> int:
         if args.command == "export":
             return export(root, graph, args.branch, push=args.push, fetch_first=args.fetch,
                           log=log)
+        if args.command == "readme":
+            return readme(root, graph, args.branch, args.file, log)
         return merge(root, graph, args.branch, push=args.push, fetch_first=args.fetch, log=log)
     except RippleError as exc:
         print(f"[ripple] ERROR: {exc}", file=sys.stderr)

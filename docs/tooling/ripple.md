@@ -10,7 +10,9 @@
 | Change what the Tournament Edition does | `engine-te`, then the same change on `new-world-te` |
 
 `source-buka-2003` and `classic-buka-2003` are generated and take no changes of
-their own.
+their own. `source-buka-2003` is still the repository's default branch: GitHub
+shows it first, a plain `git clone` checks it out, and a new pull request points
+at it until you choose the branch from the table.
 
 **Engine keeps the game compatible.** Changes are small and hand-written. A
 stronger type or a simpler loop may change the machine code, but a saved game
@@ -208,6 +210,23 @@ be on `origin`; the push is a fast-forward, made only after the checks passed.
   renames of parameters and locals. The build finds the rest.
 - **Failed check.** The merge stays local, checked out where it is. Correct
   the problem on the branch that owns it and run the step again.
+
+## readme
+
+Every branch's README has the same section "Branches": a drawing of all
+branches with "(you are here)" beside its own, and a table.
+`scripts/homm1/branch_section.py` makes it from
+[config/branches.toml](../../config/branches.toml).
+
+```sh
+homm1 ripple readme                             # which README differs
+homm1 ripple readme new-world /path/README.md   # write the section into a file
+```
+
+After a change to a branch's name, description or place in the drawing, write
+the section into the README of every branch, and into
+`scripts/homm1/clean/template/source/README.md` and
+`scripts/homm1/clean/template/classic/README.md` for the generated ones.
 
 ## The Tournament Edition
 

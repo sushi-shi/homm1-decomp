@@ -6,7 +6,8 @@
 #      +--report--> Win95 1.0, 1.1, 1.2    +--merge--> TE    +--merge--> TE
 #      +--export--> classic
 #
-# TE is the Tournament Edition.
+# TE is the Tournament Edition. Source is the repository's default branch: GitHub
+# shows it first and a plain clone checks it out.
 # A branch is `ref = "<branch name>"`, or `planned = true` until it exists.
 # An edge's kind says how its downstream branch takes the upstream's work:
 #   export  generated from the upstream (`homm1 clean --verify --publish`)
@@ -16,49 +17,51 @@
 
 remote = "origin"
 
+# `about` is the branch's row in the table that every README has (`homm1 ripple readme`).
+
 [branch.decomp]
 ref = "decomp-buka-2003"
-about = "Byte-exact Buka 2003 reconstruction, evidence and matching tools"
+about = "The reconstruction of Buka's edition of 2003, its evidence and tools"
 
 [branch.source]
 ref = "source-buka-2003"
-about = "Generated C++ of the game and the editor. Never edit by hand."
-
-[branch.engine]
-ref = "engine-buka-2003"
-about = "Small C++ improvements. Keep the original behaviour, bugs and file formats by default."
-
-[branch.new-world]
-ref = "new-world"
-about = "Large refactors and the native Linux, Windows and browser versions"
-
-[branch.te]
-ref = "engine-te"
-about = "Tournament Edition for Windows, on the engine"
-
-[branch.new-world-te]
-ref = "new-world-te"
-about = "Tournament Edition on New World"
-
-[branch."win95-1.0"]
-ref = "decomp-win95-1.0"
-about = "Win95 1.0 (February 1996) reconstruction"
-
-[branch."win95-1.1"]
-ref = "decomp-win95-1.1"
-about = "Win95 1.1 (May 1996) reconstruction"
-
-[branch."win95-1.2"]
-ref = "decomp-win95-1.2"
-about = "Win95 1.2 (August 1997) reconstruction"
-
-[branch."source-win95-1.0"]
-ref = "source-win95-1.0"
-about = "C++ generated from the Win95 1.0 reconstruction"
+about = "The same source without the tools, generated. It builds in Russian and English. GitHub shows this branch first."
 
 [branch.classic]
 ref = "classic-buka-2003"
-about = "The generated source with the Russian text written out in it. Never edit by hand."
+about = "The generated source with the Russian text written out in it"
+
+[branch.engine]
+ref = "engine-buka-2003"
+about = "Small C++ improvements and optional bug fixes. The game plays the same, and saves and maps stay compatible."
+
+[branch.new-world]
+ref = "new-world"
+about = "Large refactors and the game for Linux, Windows and the browser"
+
+[branch.te]
+ref = "engine-te"
+about = "The Tournament Edition for Windows, on the engine branch"
+
+[branch.new-world-te]
+ref = "new-world-te"
+about = "The Tournament Edition for Linux, Windows and the browser"
+
+[branch."win95-1.0"]
+ref = "decomp-win95-1.0"
+about = "The reconstruction of the first Windows release, February 1996"
+
+[branch."source-win95-1.0"]
+ref = "source-win95-1.0"
+about = "Its source without the tools, generated"
+
+[branch."win95-1.1"]
+ref = "decomp-win95-1.1"
+about = "The reconstruction of Win95 1.1, May 1996"
+
+[branch."win95-1.2"]
+ref = "decomp-win95-1.2"
+about = "The reconstruction of Win95 1.2, August 1997"
 
 [[edge]]
 from = "decomp"
