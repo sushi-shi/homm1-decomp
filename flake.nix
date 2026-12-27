@@ -81,7 +81,7 @@
       });
       # The installable game: `heroes` and `heroes-editor` on the native
       # programs, with the player's game data laid out in the store when
-      # `game` is given (nix/game.nix; README, "Install with a NixOS flake").
+      # `game` is given (nix/game.nix; README, "Install it on NixOS").
       game = pkgs.lib.makeOverridable (import ./nix/game.nix {
         inherit pkgs native;
         runner = ./play.py;

@@ -1,11 +1,21 @@
 # Differences from the original program
 
-The native port keeps the reconstructed game logic. This ledger lists every
-place where the port's behaviour differs from the original Windows program,
-and why. A change that alters an observable outcome adds a row in the same
-commit.
+The native game keeps the reconstructed game logic. This page lists every place
+where its behaviour differs from the original Windows program, and why. A change
+that alters an observable outcome adds a row in the same commit.
 
-## Corrected defects (shared with the Visual C++ build)
+Bugs whose effect a player could see and that the new programs can reproduce
+are not here. They are the [optional fixes](../optional-fixes.md), which
+`HOMM1_FIX_BUGS` turns on.
+
+## Always corrected (shared with the Visual C++ build)
+
+These stay corrected with the switch off, because there is nothing to go back
+to. The original read or wrote outside a table, used memory that was freed or
+never set, passed a name as a format, or trusted a damaged file. What came of it
+depended on what lay there in the memory of the 32-bit program. In a 64-bit
+program or a browser something else lies there, and often it is a crash. Where
+the original had a result in practice, the corrected code gives that result.
 
 | Area | Original | Now |
 | --- | --- | --- |
@@ -19,22 +29,19 @@ commit.
 | Archive directory | The entry count and offsets were trusted. | A directory that does not fit the file, or an entry outside the file, is refused with the archive error. Every shipped archive passes. |
 | Archive resources | Icons, bitmaps, tilesets and palettes were read with the sizes their data claimed, past their archive entry (uninitialised memory at the end of the file; an allocation of up to 4 GB); an icon's frame table and frame command offsets were not checked against its data; a backdrop read row by row into the screen was not checked against it; a font's glyph icon name was not terminated and its icon not checked for the 162 glyphs the text routines index; a pointer bitmap shorter than its 32 x 32 pixels left them to whatever followed. | A resource that does not fit its archive entry or the structure it is read through is reported as a damaged archive, the error a damaged archive directory gives. The whole shipped archive loads, and all 150 pointer bitmaps are full size. |
 | Icon and tile drawing | The drawing routines followed a frame's commands wherever they led: past the icon's data, and with rows wider or more numerous than the frame's, past the destination. The C++ clip routines did the same, and the one used for monsters on the adventure map wrote left of its clip rectangle for a frame cut by it. `TileToBitmap` drew index == count from beyond the tileset and assumed square tiles when flipping. | Every icon and tile routine reads only inside the icon's or tileset's data (a command past it ends the frame, a pixel past it is 0) and writes only inside the destination's pixels; tile index == count draws nothing. Frames that fit draw as before, including the clip routine's offset draw inside the destination. |
-| Text layout | `LineLength` counted lines forever for a word wider than the line, `LineWidth` never got past a line break, and `DrawBoundedString`, for such a word, read and wrote before its copy of the text and drew the rest of the text on every line. | A word wider than the line is broken before the glyph that overflows; a line break ends a line. Text that fits is laid out as before. The survey's random input found the same hang typing a long word into the editor's map description, and its display check the text drawn past the field; test also in `game_regressions_test`. |
+| Text layout | `LineLength` counted lines forever for a word wider than the line, and `DrawBoundedString`, for such a word, read and wrote before its copy of the text and drew the rest of the text on every line. | A word wider than the line is broken before the glyph that overflows. Text that fits is laid out as before. The survey's random input found the same hang typing a long word into the editor's map description, and its display check the text drawn past the field; test also in `game_regressions_test`. |
 | Map extra records | The record count and lengths came straight from the file into a 255-entry table and heap blocks read through record structures. | A count beyond the table or a length beyond the file is reported as a file error; each block is at least as large as the largest record. Every shipped map passes unchanged. |
 | Truncated files | Short reads were ignored and play continued with partly loaded state. | A truncated save or map is reported as a file error. |
 | Saved game players | The player count, the current player and the human flags came from the file unchecked: the current player indexed the player table, a count of 0 divided by zero and a file without a human among its players made the search for the player to watch loop forever. The game difficulty, map size and map difficulty indexed the tables of their names. | A saved game whose player count is not 1 to 4, whose current player is not one of its players, that has no human among them or whose difficulty or map size is out of range is reported as a file error. Every shipped saved game loads unchanged. |
 | Save names | A save name was used as a `printf` format (`sprintf(genName, filename)`, `sprintf(m_saveName, filename)`): a `%` in a typed name read arbitrary memory. | The name is copied. |
 | New map | `NewMap` copied the map name onto itself (`strcpy(gMapName, gMapName)`), which is undefined. | The copy is skipped when source and destination are the same. |
-| Saving | The file was truncated, then written; a failure in between lost the old save. | Natively, the new save or map replaces the old one only once completely written. The Visual C++ build writes as before. |
-| Editor terrain blending | `BlendTerrain` tested the map edges against 72, one past the last cell, and so read terrain beyond the cell grid for cells on the east and south edges (and, for the north-east neighbour, the south-east one, beyond the bottom row); the result depended on whatever followed the grid. | The edges are the last column and row; the north-east quirk is kept where the cell exists. |
+| Saving | The file was truncated, then written; a failure in between lost the old save. A failed write was not noticed. | Natively, the new save or map replaces the old one only once completely written, so after a failed write the old one is still there. The Visual C++ build writes as before. What the player is told is an [optional fix](../optional-fixes.md#saving-and-network-games). When the file for the other players of a network game cannot be written, the game ends. |
+| Editor terrain blending | `BlendTerrain` tested the map edges against 72, one past the last cell. For cells in the last column it read the editor's object table as terrain. (Below the bottom row it read the top of the next column, an [optional fix](../optional-fixes.md#scenario-editor).) | Beyond the last column there is no other terrain. |
 | Editor map reader | The extra-record count and lengths came from the file unchecked; a record was read through a larger editing structure than its file length. | Counts and lengths beyond the table or the file make the map invalid (the editor reports a file error); each record is allocated at least as large as the editing structure. Every shipped map reads unchanged. |
-| Network save stream length | `TransmitSaveGame` sent as many bytes as `EncodeData` returned, its code without the four-byte length the stream begins with, so the stream's last four bytes never left; the receiver decoded the save's last bytes (the end of the map visit flags) from whatever its buffer held. | The whole stream is sent. A receiver of the original takes it unchanged. Saves from the original still arrive short. |
-| Network save decoder window | `DecodeData` started from the window the last compression in the program had left (zero before the first), while the encoder starts from spaces and refers to them for early runs of spaces: the padding of the map name arrived as zeros. | The decoder starts from spaces, so it decodes the original's streams right too. |
 | Network save buffers | The compressor's output buffer was as large as the save, although a stream can be longer; the receiver trusted the peer's save size, segment indexes and acknowledgement requests as indexes into its 500-entry tables and its buffer, and the compressed save's decoded size for its decode buffer. | The output buffer has room for twice the save. A size beyond the tables or a decoded size beyond the buffer refuses the transfer; segments and requests outside them are ignored. Every transfer between two programs is unchanged. |
 | Network messages | Messages were copied to and from the wire as whole structures; a message's own payload size was not checked against its packet, nor a chat line's length against the 60-byte line it is copied into; bytes left uninitialized (the guest count's padding, a player exit's third byte, the second half of an acknowledgement map, a battle hand-off without a town) went out as they were. | Each message is encoded and decoded field by field in the original's layout (`remoteRecords.h`). A message whose size disagrees with its packet is dropped like a bad CRC; chat lines are cut to the line; uninitialized bytes are sent as zero. |
 | Editor map objects | The cells' references were trusted: a hero or town cell naming an extra record that was not loaded was read through a null or freed pointer, a hero record's hero id indexed a 36-entry table, an artifact cell's number a 37-entry table, a mine in the last column had its resource marker read from beyond the map, and a cell whose secondary trigger is a hero became a hero without a record when the object over it was cleared. | A map with such a cell is invalid (the editor reports a file error). Every shipped map reads unchanged. |
 | Editor map writer order | The file was opened before the town, mine and obelisk checks ran; a file that could not be created returned before them. | The file is written after the checks; if it cannot be written the editor reports the error after them. |
-| Failed saves | A saved game whose file could not be created ended the program with the file error; failed writes (a full disk) were ignored and left a cut-off save. | The error is shown and play goes on; the previous save is kept (natively the file is replaced atomically). The network transfer file is still fatal. Test: `save_diskfull`. |
 | Adventure route map | `advManager::Close` freed the route map with `delete`, not `delete[]`. | `delete[]`. No visible change. |
 | Spell book and the artifact table | `GiveArtifact` recorded every artifact's owner in the 37-entry random artifact table; the spell book (37) overwrote the byte after it, the first boat's id (Tournament Edition X21). | The spell book is not recorded. |
 | Computer player: obelisk value | The base value of the ultimate artifact was read before testing for none, at index -1 once it had been dug up; the value was not used. | Tested first. No change in play. |
@@ -44,7 +51,7 @@ commit.
 | Search without a current hero | `SeedPosition` took the address of hero -1 for a player with no current hero (unused). | No address is taken. |
 | Tavern heroes of absent players | `PerWeek` tested the byte before the hero availability table for the empty (-1) tavern slots of players not in the game, and set it to -1 when it held 0x40. | Empty slots are skipped; the random draws are unchanged. |
 | Computer player: buying a hero | Valuing a tavern hero, whose owner is -1, read the upgrade weight from before the player table. | The buyer's (the current player's) weight is used. |
-| Mine flags at the map's edge | `ClaimMine` puts the owner's flag on a cell above or left of the site; for a site on the top rows or left columns (W95M1234's alchemist's lab at (40,1)) it wrote outside the grid: onto the bottom cell of the column to the left, or before the grid into player data. | Such a site shows no flag. |
+| Mine flags at the map's edge | `ClaimMine` puts the owner's flag on a cell above or left of the site. In the first columns of the map that cell is before the grid, in the players' records. For a site in the top rows of a later column it is the bottom of the column to the left ([optional fix](../optional-fixes.md#adventure-map)). | Nothing is written before the grid. |
 | Wide stacks at the battlefield's edge | `AttemptAdjacentAttack` (computer and neutral stacks) tested its second alternative also for a direction off the battlefield (hex -1), reading the bytes before the hex table; a wide stack on a start hex reaches it in most battles. | Off-battlefield directions are skipped. |
 | Area spells off the battlefield | The computer's fireball evaluation (`EffectSpellDamage`) read hex -1 for a neighbour off the battlefield and, when its bytes looked like a stack, marked a stack outside the table (Tournament Edition X17). | Skipped. |
 | Spell targets of vacated hexes | The computer's spell evaluation took the address of army -1 for hexes a stack had left (unused). | No address is taken. |
@@ -53,24 +60,21 @@ commit.
 | Quick info for unnamed objects | The object name table has 63 entries; cells on the shipped maps carry object types 63 to 127, whose quick info read the tables after it (the town names, then the event texts). | The same texts are chosen without leaving the tables. |
 | Quick info for odd resource and monster cells | A resource or monster cell whose picture is not one of theirs (two on PNM31234) indexed the name tables far past their end. | The object type's name is shown. |
 | View World trees | The small tree icons have 98 frames, the map's trees 101; the last three were drawn from a frame entry past the table (about 25 shipped maps). | They are not drawn. |
-| View World mine letters | For a hero standing on a mine the letter came from mine record number *hero id*, up to frame 23 of 7 (Tournament Edition TE-FIX-8). | From the mine the hero stands on. |
-| Town Gate without towns | After "no town" the spell went on and teleported the hero into the town named by the byte before the town list. | It stops after the message. |
+| View World mine letters | The letter of a mine that has a hero on it is that of another mine ([optional fix](../optional-fixes.md#adventure-map)). When that one is of a kind without a letter, the original drew a picture from past the table of frames. | No letter is drawn then. |
 | T key without towns | The town key tested `m_townCount >= 0` and selected the stale or empty (-1) first entry. | Nothing happens without towns. |
 | Steps off the map | A keypad step off the edge fetched cell (0,0) and ran its event (with coordinates -1 or 72, writing outside the sound table) before `ValidMove` refused the step. | The step is refused first. |
 | Skeletons with no artifacts left | With all artifacts in play the skeleton's message named artifact -1; the gold paid instead was not mentioned. | The gold message is shown. |
-| Stale combat spell target | The spell target was remembered from the last pointer move across casts and combats; a click without moving cast at a hex that could since have emptied, and the targeted spell used a missing stack. | The target is checked again on the click. |
+| Stale combat spell target | The spell target was remembered from the last pointer move across casts and combats ([optional fix](../optional-fixes.md#battles)). Where the place had emptied since, a spell for a stack used one from outside the tables. | A click at an empty place does nothing. |
 | Campaign crests | `RandomizePlayerCrests` read a fourth crest from a three-entry table (the next field, 30, which is no crest). | The fourth player's crest is random, as it was. |
 | Editor: random map dialog | Closing the dialog read the terrain share before the table (`BalanceTerrainPercents(-1)`), about 2e-314 in the shipped editor. | 0 is used. Same shares. |
 | Editor: extra record table | Each town or hero placed takes a record that is not given back when it is erased; after 255 the table overflowed and its size table overwrote the record pointers. | A placement that needs a record is refused when the table is full. |
 | Editor: record allocation | Placed towns and heroes were allocated with `new` and freed with `free`. | Allocated with `malloc`. |
 | Editor: Undo after New or Random Map | The undo copy still named the old map's records, which New had freed; Undo brought back cells pointing at them. | The new map is the undo state. |
 | Editor: castles that find no site | `PlaceCastles` went on with an uninitialised site when every candidate rated 0 or less; its "no site" check could not fire. | The attempt ends and the generator tries again (as for too few castles). |
-| Editor: object pieces off the map | `PlaceOverlay` checks only the cells an object stands on; its other pieces (shadows) at the map's edge were written outside the grid (past the last column into the object id table, above the top row onto the previous column's bottom cell). | Pieces outside the map are not placed. |
+| Editor: object pieces off the map | `PlaceOverlay` formed the addresses of all cells of an object's footprint, also of those outside the map. No object of the editor has a piece there, so they were not used. | Cells outside the map are passed over. No visible change. |
 | Editor's load requester | Selecting the requester's name field asked it for its text; in the load requester it is not a text entry and does not answer, and the original copied from whatever the reply's text pointer held. | Nothing is copied when there is no answer. |
 | Uninitialised memory (valgrind) | The first fade-out faded the working palette before anything was set in it; the adventure manager compared its current terrain before setting it; a combat stack's luck and spell countdown were not set when it was created, and the combat drawing read the stack slots past each side's stacks. Each held whatever the memory held: zero in the original's freshly allocated objects in practice, a previous battle's values later. | They start at black, no terrain, no luck, no spell, and hidden. |
-| Teleporting out of sight | The current hero's position is the view's centre (`DemobilizeCurrHero` takes it from there) and `MoveHero` moves the view with every step, shown or not, but `TeleportTo` moved the view only when the teleport was shown. A computer player's Dimension Door out of the watching player's sight was undone when the hero was put down (after the spell and the movement were spent), and from a boat the hero was put down onto the boat's or another hero's cell, which left a hero cell behind; its later owner of -1 was drawn with a flag icon read from before the player table (a crash in the survey). | The view always follows the teleport, so the hero arrives where the spell sends it; a hero without an owner is drawn without a flag. The survey checks after every computer turn that each hero cell names a hero standing there. |
-| Heroes the map places | Starting heroes and the taverns' heroes were drawn among all heroes, including those the map places; a hero drawn for a player (the campaign's lord scenarios give player 0 one) or offered in a tavern that the map also placed was given twice, which left hero cells naming a hero standing elsewhere or without an owner (and the computer then read the player table at -1 attacking it). | The heroes the map places are reserved before the draws. |
-| Boats on an occupied dock | The computer bought a boat onto its shipyard's dock whatever stood there (a hero in a boat included), and the shipyard's test against the selected hero compared the cursor's position in the view with the dock's on the map, so a boat could be built under the hero; the hero's cell became the boat's, another hero could board it on the same cell, and hero cells were left behind as above. A dock below the map's bottom row was outside the grid. | Boats are built only onto a free dock inside the map (the Tournament Edition's TE-FIX-1 and TE-FIX-2). |
+| Docks below the map | The dock of a town on the map's bottom row is outside the grid. A boat built there overwrote the top cell of the next column. | No boat is built there. Boats at a dock that something else stands on are an [optional fix](../optional-fixes.md#boats). |
 | Editor: tool managers | The terrain, object, details and eraser tools were deleted through `baseManager`, which has no virtual destructor. | Each is deleted as its own type. No visible change. |
 | Adventure commands without a hero | With no hero selected, `DoAdvCommand` used hero -1 (the bytes before the hero table): unused for the town view, but a move command left over from a hover while a hero was selected moved it; the search key (`ProcessSearch`) also searched with it. | Without a selected hero a left-over move command is dropped and the search key does nothing. Found by the survey's random input. |
 | Map contents | The game trusted what a map's cells and records name: object types, pictures, town, mine and boat numbers, extra record numbers, the heroes and garrisons in them, ground tiles, the number of obelisks. An edited or damaged map indexed outside the tables and the map with them (town -1, hero 40, creature 200, owner -1 written into the player table, a ninth hero per player, more than 48 obelisks). | `game::MapDataValid` checks them when a game starts on a map (`NewMap`), and a map that breaks them is refused with the file error, like an unreadable one. Every shipped map and campaign map passes. Test: `game_regressions_test`. |
@@ -111,9 +115,10 @@ commit.
 ## Retail gameplay bugs (kept)
 
 Found while hunting the defects above. They give wrong results without
-memory errors, so the port keeps them, as the Visual C++ build does; each
-needs a decision before it changes. Rows marked TE are fixed in the
-Tournament Edition (`engine-te`).
+memory errors, so the port keeps them, as the Visual C++ build does. Nobody has
+corrected them yet; a fix belongs on `engine-buka-2003`, behind
+`HOMM1_FIX_BUGS`. Rows marked TE are fixed in the Tournament Edition
+(`engine-te`).
 
 | Area | Bug | Reproduction |
 | --- | --- | --- |
@@ -158,17 +163,18 @@ Tournament Edition (`engine-te`).
 
 The Tournament Edition (`docs/te/catalogue.md` on `engine-te`) lists 26 bug
 fixes. Those that remove a crash or undefined behaviour are in the port too,
-as the rows above; the others change play and stay in the edition.
+as the rows above, and two are optional fixes. The others change play and stay
+in the edition.
 
 | TE row | Kind | In the port |
 | --- | --- | --- |
 | X17 AI spell evaluation off the board | memory (hex -1) | Yes: "Area spells off the battlefield". |
 | X21 spell book and the boat table | memory (write past table) | Yes: "Spell book and the artifact table". |
 | X28 Dimension Door outside the map | memory (off-map hero) | Yes: "Dimension Door". |
-| TE-FIX-8 View World mine letters | memory (icon frame past table) | Yes: "View World mine letters". |
+| TE-FIX-8 View World mine letters | memory (icon frame past table) | With `HOMM1_FIX_BUGS`. |
 | X23 experience never negative | crash (assertion) only with negative experience from data | Map heroes with negative experience are refused ("Map contents"); the added rule stays TE. |
 | X10, X11, X12, X13, X14, X15, X27, X30, X32, X33, X34, X36 | gameplay / balance | No (listed above). |
-| TE-FIX-1, TE-FIX-2 boats onto an occupied dock | state corruption (hero cells left behind, later index -1) | Yes: "Boats on an occupied dock". |
+| TE-FIX-1, TE-FIX-2 boats onto an occupied dock | state corruption (hero cells left behind, later index -1) | With `HOMM1_FIX_BUGS`. |
 | TE-FIX-3, TE-FIX-4, TE-FIX-7 | gameplay | No (listed above). |
 | TE-MAP-1 | gameplay | No. |
 | TE-UNR-1 | AI behaviour | No. |

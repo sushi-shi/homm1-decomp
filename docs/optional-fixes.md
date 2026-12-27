@@ -5,10 +5,14 @@ together. It is off by default, and then both programs keep these bugs of the
 original.
 
 ```sh
-nix develop -c python3 build.py --target all                               # as the original
-nix develop -c python3 build.py --target all --fix-bugs --out build/fixed   # with the fixes
-nix run .#play -- --fix-bugs                                               # play with the fixes
+nix run .#fixed                                                            # play with the fixes
+cmake --preset linux -DHOMM1_FIX_BUGS=ON                                   # build them in
+nix develop -c python3 build.py --target all --fix-bugs --out build/fixed   # the Visual C++ 6 programs
 ```
+
+On NixOS, set `programs.homm1.fixBugs = true`. Some faults of the original are
+[always corrected](port/divergences.md), because the game could not run on other
+systems with them.
 
 In Visual Studio, set the property `Homm1FixBugs` to `1`, for example in the
 environment before you start it.
@@ -60,7 +64,5 @@ game.
 | --- | --- | --- | --- |
 | [Terrain at the edges](../src/EDITOR/EDITMGR.cpp) | Paint one row of terrain along the south edge of a map, or one column along the east edge. | The editor takes it away again. It compares the edge with the top of the next column, or with what follows the map in memory, and finds other terrain there. | It stays. |
 
-The original has more bugs than these. The branch
-[`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) lists
-[those it had to correct](https://github.com/sushi-shi/homm1-decomp/blob/new-world/docs/port/divergences.md)
-to run on other systems, and those that nobody has corrected yet.
+The original has more bugs than these. Those that nobody has corrected yet are
+in the [list of differences](port/divergences.md#retail-gameplay-bugs-kept).

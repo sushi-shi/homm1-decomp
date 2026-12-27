@@ -1,4 +1,4 @@
-# The installable game (README, "Install with a NixOS flake"): the launchers
+# The installable game (README, "Install it on NixOS"): the launchers
 # `heroes` and `heroes-editor` on the native programs, with desktop entries.
 #
 #   game     the player's copy of the Buka 2003 edition: its CD image, the CD,

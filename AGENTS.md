@@ -13,7 +13,8 @@ cmake --preset linux            # presets: linux, wasm (emcmake), windows (MinGW
 cmake --build --preset linux
 build/linux/heroes --data DIR   # build/linux/heroes-editor: the editor
 ctest --preset linux            # HOMM1_DATA=DIR adds the tests on game data
-nix flake check                 # native, sanitized, windows, windows-tests, launcher
+cmake --preset linux -DHOMM1_FIX_BUGS=ON   # the optional fixes; test both settings
+nix flake check                 # native, fixed, sanitized, windows, windows-tests, launcher
 nix build .#windows             # also .#native, .#wasm; nix run .#web serves it
 HOMM1_GAME=PATH nix run         # the launcher; .#heroes-editor; .#native -- --data DIR
 ```
@@ -39,7 +40,11 @@ HOMM1_GAME=PATH nix run         # the launcher; .#heroes-editor; .#native -- --d
 
 ## Branch rules
 
-- Keep the original's gameplay; `docs/port/divergences.md` lists what must differ.
+- Keep the original's gameplay. Always correct what the game cannot run with on
+  other systems, such as a read outside a table, give the original's result
+  where it had one, and add it to `docs/port/divergences.md`. A bug that can be
+  reproduced stays; its fix goes inside `#if HOMM1_FIX_BUGS` and into
+  `docs/optional-fixes.md`, on `engine-buka-2003` where the code is shared.
 - The shared sources keep compiling with Visual C++ 6 (`build.py --target all`).
 - A small C++ improvement that changes no behaviour belongs on
   `engine-buka-2003`, a mistake in the reconstruction on `decomp-buka-2003`.
