@@ -45,9 +45,35 @@ u32 Rand() {
     return gSeed;
 }
 
-// dirtyWindow: the decoder's window holds other data when decoding starts,
-// as on a machine that compressed or decompressed something else before.
-void RoundTrip(const char* name, const std::vector<u8>& input, bool dirtyWindow = false) {
+// What the decoder's window holds when it starts.
+enum Window {
+    WINDOW_UNUSED,  // the stream does not refer to it
+    WINDOW_LAST,    // what the last packing left
+    WINDOW_DIRTY    // other data, as after packing something else before
+};
+
+// Whether the output is the input. The encoder starts from a window of spaces
+// and refers to it for early runs of spaces. Without HOMM1_FIX_BUGS the decoder
+// starts from what is there, as in the original: some of those spaces come out
+// as other bytes, and nothing else changes.
+bool AsExpected(const std::vector<u8>& input, const char* output, Window window) {
+    size_t changed = 0;
+    for (size_t i = 0; i < input.size(); i++) {
+        if (static_cast<u8>(output[i]) == input[i])
+            continue;
+        if (input[i] != ' ')
+            return false;
+        changed++;
+    }
+#if HOMM1_FIX_BUGS
+    static_cast<void>(window);
+    return changed == 0;
+#else
+    return window == WINDOW_UNUSED ? changed == 0 : changed > 0;
+#endif
+}
+
+void RoundTrip(const char* name, const std::vector<u8>& input, Window window = WINDOW_UNUSED) {
     u32 size = static_cast<u32>(input.size());
     std::vector<char> source(input.begin(), input.end());
     std::vector<char> packed(static_cast<size_t>(size) * 2 + 64);
@@ -60,11 +86,11 @@ void RoundTrip(const char* name, const std::vector<u8>& input, bool dirtyWindow 
     memset(stream.get() + encoded, 0, kReadSlack);
     std::unique_ptr<char[]> output(new char[size]);
 
-    if (dirtyWindow)
+    if (window == WINDOW_DIRTY)
         memset(text_buf, 'x', sizeof(text_buf));
     i32 decoded = DecodeData(output.get(), stream.get());
     size_t consumed = static_cast<size_t>(dataPtr - stream.get());
-    bool ok = decoded == static_cast<i32>(size) && memcmp(output.get(), input.data(), size) == 0
+    bool ok = decoded == static_cast<i32>(size) && AsExpected(input, output.get(), window)
         && consumed <= encoded + kReadSlack;
     printf("%-24s %7u bytes -> %7zu encoded, read %7zu: %s\n", name, size, encoded, consumed, ok ? "ok" : "FAIL");
     if (!ok)
@@ -147,8 +173,8 @@ int main() {
     RoundTrip("60 spaces", Repeat(" ", 60));
     // Runs of spaces match into the window's initial spaces; the decoder
     // must start from the same window whatever it held before.
-    RoundTrip("spaces, dirty window", Repeat("Unknown         ", 40), true);
-    RoundTrip("one space run, dirty window", {'a', ' ', ' ', ' ', ' ', 'b'}, true);
+    RoundTrip("spaces, dirty window", Repeat("Unknown         ", 40), WINDOW_DIRTY);
+    RoundTrip("one space run, dirty window", {'a', ' ', ' ', ' ', ' ', 'b'}, WINDOW_DIRTY);
     RoundTrip("61 x", Repeat("x", 61));
     RoundTrip("repetitive 5000", Repeat("a", 5000));
     RoundTrip("pattern abcab", Repeat("abcab", 7777));
@@ -168,7 +194,7 @@ int main() {
         std::vector<u8> save = Repeat("Map name        ", 256);
         std::vector<u8> rest = Random(10000);
         save.insert(save.end(), rest.begin(), rest.end());
-        RoundTrip("spaces, then 10000", save);
+        RoundTrip("spaces, then 10000", save, WINDOW_LAST);
     }
     for (int i = 0; i < 20; ++i) {
         size_t size = 1 + Rand() % 9000;

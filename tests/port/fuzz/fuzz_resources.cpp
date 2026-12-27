@@ -189,7 +189,9 @@ void DrawText(font* face) {
     every[255] = '\0';
     char words[] = "Aaaa bbbb cccc\ndddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm";
     for (char* text : {sample, every, words}) {
-        face->LineWidth(text);
+        // Without HOMM1_FIX_BUGS it does not return from a line break.
+        if (HOMM1_FIX_BUGS || std::strchr(text, '\n') == nullptr)
+            face->LineWidth(text);
         face->LineLength(text, 200);
         face->DrawString(text, 10, 10, 1);
         face->DrawBoundedString(text, 20, 20, 200, 300, 1, FONT_ALIGN_LEFT);

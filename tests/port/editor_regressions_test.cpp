@@ -1,5 +1,6 @@
-// Regression tests for the retail defects fixed in the scenario editor
-// (docs/port/divergences.md). The editor is started headless as in
+// Regression tests for the original's defects in the scenario editor: those that
+// are always corrected (docs/port/divergences.md) and, with the outcome that
+// HOMM1_FIX_BUGS chooses, the optional fixes (docs/optional-fixes.md). The editor is started headless as in
 // editor_maps_test. The placement sweep matters most under the sanitizers,
 // where the original wrote outside the map at once.
 //
@@ -17,6 +18,7 @@
 #include <SOURCE/KB.h>
 #include <SOURCE/mapCell.h>
 #include <SOURCE/mapObjectTypes.h>
+#include <SOURCE/terrainTypes.h>
 
 #include <cmath>
 #include <cstdio>
@@ -28,6 +30,12 @@
 bool KBStartHost(const char* dataRoot, const char* gameArguments, i32 fullScreen);
 
 namespace {
+
+#if HOMM1_FIX_BUGS
+const bool kFixBugs = true;
+#else
+const bool kFixBugs = false;
+#endif
 
 int gFailures = 0;
 
@@ -52,6 +60,13 @@ int FirstTerrain(const overlayType& type) {
         if (type.terrainMask & (1 << terrain))
             return terrain;
     return 1;
+}
+
+// Towns and heroes take an extra record.
+bool NeedsRecord(const overlayType& type) {
+    int trigger = type.trigger & MAP_TRIGGER_TYPE_MASK;
+    return trigger == MAP_OBJECT_TOWN || trigger == MAP_FILE_OBJECT_RANDOM_TOWN
+           || trigger == MAP_FILE_OBJECT_RANDOM_CASTLE || trigger == MAP_FILE_OBJECT_HERO;
 }
 
 // Closing the random map dialog balanced the shares against entry -1.
@@ -129,6 +144,32 @@ void EmptyMineRecords() {
     Expect(empty, "a map without Dragon City and lighthouse writes their empty records");
 }
 
+// One row or column of terrain along the south or east edge. The original
+// compared it with the top of the next column and with what follows the cells
+// in memory, found other terrain there and took it away again.
+void TerrainAtTheEdges() {
+    const int last = MAP_CELL_GRID_SIZE - 1;
+    int south = 0;
+    int east = 0;
+    Ground(TERRAIN_GRASS);
+    for (int i = 20; i < 40; i++)
+        gEditManager->m_map.cells[i][last].m_tileIndex = TERRAIN_SNOW * MAP_CELL_TILES_PER_TERRAIN;
+    gEditManager->BlendTerrain(TERRAIN_SNOW, 0, 0, 0, 0);
+    for (int i = 20; i < 40; i++)
+        south += gGroundToTerrain[gEditManager->m_map.cells[i][last].m_tileIndex] == TERRAIN_SNOW;
+    Ground(TERRAIN_GRASS);
+    for (int i = 20; i < 40; i++)
+        gEditManager->m_map.cells[last][i].m_tileIndex = TERRAIN_SNOW * MAP_CELL_TILES_PER_TERRAIN;
+    gEditManager->BlendTerrain(TERRAIN_SNOW, 0, 0, 0, 0);
+    for (int i = 20; i < 40; i++)
+        east += gGroundToTerrain[gEditManager->m_map.cells[last][i].m_tileIndex] == TERRAIN_SNOW;
+    std::printf("of 20 cells of snow, %d are left at the south edge and %d at the east edge\n", south, east);
+    if (kFixBugs)
+        Expect(south == 20 && east == 20, "terrain along the edges stays");
+    else
+        Expect(south == 0 && east == 0, "original: terrain along the south and east edges is taken away");
+}
+
 // Every object type at every position along the map's edges: the pieces
 // that fall outside the map are not written.
 void PlacementAtTheEdges() {
@@ -136,10 +177,7 @@ void PlacementAtTheEdges() {
     bool outsideUntouched = true;
     for (int i = 0; i < OVERLAY_TYPE_COUNT; i++) {
         overlayType* type = &gOverlayTypes[i];
-        if ((type->trigger & MAP_TRIGGER_TYPE_MASK) == MAP_OBJECT_TOWN
-            || (type->trigger & MAP_TRIGGER_TYPE_MASK) == MAP_FILE_OBJECT_RANDOM_TOWN
-            || (type->trigger & MAP_TRIGGER_TYPE_MASK) == MAP_FILE_OBJECT_RANDOM_CASTLE
-            || (type->trigger & MAP_TRIGGER_TYPE_MASK) == MAP_FILE_OBJECT_HERO)
+        if (NeedsRecord(*type))
             continue;
         const int spots[][2] = {{-4, 0}, {-2, 1}, {0, 0}, {66, 0}, {68, 2}, {70, 1}, {71, 3},
                                 {-3, 71}, {0, 71}, {69, 71}, {71, 71}, {35, 0}, {35, 71}};
@@ -232,6 +270,7 @@ int main() {
     PlacementAtTheEdges();
     FailedLoadKeepsRecords();
     KnobsSpanTheirTrack();
+    TerrainAtTheEdges();
     std::error_code error;
     std::filesystem::remove_all(config, error);
     if (error)

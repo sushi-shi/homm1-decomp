@@ -1,4 +1,4 @@
-# The installable game (README, "Install with a NixOS flake"): the launchers
+# The installable game (README, "Install it on NixOS"): the launchers
 # `heroes` and `heroes-editor` (`heroes-te` and `heroes-te-editor` for the
 # Tournament Edition) on the native programs, with desktop entries.
 #
@@ -12,19 +12,21 @@
 #   edition  "buka", or "te" for the Tournament Edition (new-world-te): names the
 #            game in its desktop entry and gives its launchers, desktop entries
 #            and icons their own names, so both editions install side by side.
+#   fixBugs  whether to turn on the optional fixes (docs/optional-fixes.md).
 #
 # Another edition (Tournament Edition) is another set of programs and its own
 # per-user folder: `stateName` keeps the editions' saved games apart.
 { pkgs, native, runner }:
-{ game ? null, locale ? "ru", editor ? true, stateName ? "homm1", edition ? "buka" }:
+{ game ? null, locale ? "ru", editor ? true, fixBugs ? true, stateName ? "homm1", edition ? "buka" }:
 let
   inherit (pkgs) lib;
   suffix = lib.optionalString (edition == "te") "-te";
   gameName = "heroes${suffix}";
   editorName = "heroes${suffix}-editor";
-  programs = if locale == "ru" then native else native.overrideAttrs (old: {
-    pname = "homm1-native-${locale}";
-    cmakeFlags = old.cmakeFlags ++ [ "-DHOMM1_LOCALE=${locale}" ];
+  programs = if locale == "ru" && fixBugs then native else native.overrideAttrs (old: {
+    pname = "homm1-native-${locale}" + lib.optionalString (!fixBugs) "-original-bugs";
+    cmakeFlags = old.cmakeFlags
+      ++ [ "-DHOMM1_LOCALE=${locale}" "-DHOMM1_FIX_BUGS=${if fixBugs then "ON" else "OFF"}" ];
   });
   importer = pkgs.writeShellApplication {
     name = "homm1-import";

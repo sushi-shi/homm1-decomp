@@ -784,12 +784,7 @@ i16 townManager::Main(struct tag_message& message) {
                                 && gAdvManager->GetCell(m_town->m_x - 1, m_town->m_y + 1)
                                            ->m_triggerType
                                        == MAP_OBJECT_TRIGGER(MAP_OBJECT_NONE)
-                                // The selected hero's own cell holds no hero
-                                // while it is the cursor; the original
-                                // compared the cursor's view position with the
-                                // dock's map position, so a boat could be
-                                // built under the hero (the Tournament
-                                // Edition's TE-FIX-2 uses the cursor flag).
+                                // The selected hero is a flag on the cell, not its object.
                                 && !(
                                     gAdvManager->GetCell(m_town->m_x - 1, m_town->m_y + 1)->m_flags
                                     & MAP_CELL_HERO_CURSOR

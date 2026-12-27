@@ -1,68 +1,65 @@
-# Heroes of Might and Magic — Tournament Edition, New World
+# Heroes of Might and Magic, Tournament Edition: New World
 
-The Tournament Edition (TE 1.05 f3) of the 2003 Buka Heroes of Might and
-Magic and its scenario editor, as source changes on the reconstructed C++
-tree, ported to Linux, Windows and the browser. Supply your own copy of the
-Buka game (its CD image, the CD or an installed game folder); game data is
-not bundled.
+The Tournament Edition, version 1.05 f3, for Linux, Windows and the browser,
+with its scenario editor. The edition is a set of changes to the Heroes of Might
+and Magic that Buka released in Russia in 2003: it corrects bugs of the game and
+its computer players, shows more in battles and on the map, and adds options,
+quick saving and revised Russian texts. Its authors changed the finished
+programs. Here the same changes are ordinary C++ on top of
+[`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world).
 
-## Branches
+- [What the edition changes, and how](docs/te/README.md)
+- [Every change with its reason](docs/te/catalogue.md)
 
-This branch, `new-world-te`, has the Tournament Edition on the native game.
+The text is in Russian or English. Two players can play over a network, but both
+need the Tournament Edition.
 
-| Branch | What to send there |
-| --- | --- |
-| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Work on the native game itself. It is merged into this branch. |
-| [`engine-te`](https://github.com/sushi-shi/homm1-decomp/tree/engine-te) | Changes to what the edition does. They are then applied here too. |
-
-All branches are in the [full list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches).
+You need your own copy of the Buka game. The maps, graphics and sound come from
+there.
 
 ## Play on Linux
 
-On x86_64 Linux with Nix flakes enabled:
+With [Nix](https://nixos.org/download):
 
 ```sh
 HOMM1_GAME=/path/to/heroes.iso nix run github:sushi-shi/homm1-decomp/new-world-te
-nix run github:sushi-shi/homm1-decomp/new-world-te#heroes-te-editor  # the scenario editor
+nix run github:sushi-shi/homm1-decomp/new-world-te#heroes-te-editor     # the scenario editor
 ```
 
-Supply your own copy of the Buka 2003 edition: its CD image, the CD's files
-or an installed game folder (a `.zip`, `.7z` or `.rar` of one works too).
-Tested image: `Герои. Платиновая версия [Бука].iso`, SHA-256:
+Supply your own copy of the Buka 2003 edition: its CD image, the CD's files or
+an installed game folder (a `.zip`, `.7z` or `.rar` of one works too). Tested
+image: `Герои. Платиновая версия [Бука].iso`, SHA-256:
 
 ```text
 cd9f410094783e40c537bbca20990c0e9128e6fe71fecff5fd54ccc8bdd99c72
 ```
 
-The first launch checks the copy (the resource archive by SHA-256, the other
-files by name and size) and imports its data into
-`~/.local/share/homm1-te/data`; later launches need no `HOMM1_GAME`. Saved
-games (with the edition's `H1TE` header), the editor's maps and the high
-scores are written to `~/.local/share/homm1-te/game`, apart from the Buka
-port's `homm1` folder. The settings of both programs are kept in
-`~/.config/homm1/heroes-te-ru.cfg` (or `heroes-te-en.cfg`), with the edition's
-options (`HMM1 ShowEnemyMobility`, `SoftRetreatSurrender`, `SlightlyHarderAI`,
-`CheatMode`, `OriginalCheatKeys`, `LosslessAudio`, `PlayVideos`,
-`BattleMessageFormat`; [docs/te](docs/te/catalogue.md)). The game starts in a
-window; the intro movies play only with `PlayVideos=1`.
+The first start checks the files and copies them to
+`~/.local/share/homm1-te/data`. After that you can leave out `HOMM1_GAME`. Saved
+games, your maps and the high scores are in `~/.local/share/homm1-te/game`.
+Settings are in `~/.config/homm1/heroes-te-ru.cfg`, or `heroes-te-en.cfg` for
+the English build. They include the
+[options of the edition](docs/te/catalogue.md). The movies at the start only
+play with `PlayVideos=1`.
 
-Pass the game's options after `--`, for example
-`nix run github:sushi-shi/homm1-decomp/new-world-te -- --fullscreen`:
+Put options after `--`, for example
+`nix run github:sushi-shi/homm1-decomp/new-world-te -- --window`:
 
-| Option | Purpose |
+| Option | Meaning |
 | --- | --- |
-| `--window`, `--fullscreen` | Start in a window or at full screen (F4 switches while playing) |
-| `/C1` | Colour pointers instead of the monochrome ones |
-| `--port N`, `--join ADDRESS[:PORT]` | Network, modem and direct-connection games over TCP ([multiplayer](docs/port/README.md#multiplayer)) |
-| `--data DIR` | Run on an existing game folder as it is |
+| `--window`, `--fullscreen` | Start in a window or fill the screen. F4 switches while you play. |
+| `/C1` | Coloured pointers instead of black and white ones |
+| `--port N`, `--join ADDRESS[:PORT]` | [Play over a network](docs/port/README.md#multiplayer) |
+| `--data DIR` | Use this game folder as it is |
 
-`HOMM1_DATA` does what `--data` does, `HOMM1_CD` names a folder with the CD's
-music tracks and `HOMM1_CONFIG` another settings folder. `heroes-te --help`
-lists the options.
+`heroes-te --help` lists them all.
 
-## Install with a NixOS flake
+If Nix says that `nix-command` or `flakes` is disabled, add
+`--extra-experimental-features 'nix-command flakes'` after `nix`.
 
-Add the port and a local folder holding your copy of the game to your flake
+### Install it on NixOS
+
+Add the game and a local folder holding your copy of the game to your flake
 inputs:
 
 ```nix
@@ -92,9 +89,8 @@ outputs = { nixpkgs, homm1-te, homm1-game, ... }: {
 };
 ```
 
-Nix checks the copy and lays its data out in its store when the
-configuration is built. Rebuild, replacing `<host>` with your host's name,
-then launch:
+Nix checks the copy and lays its data out in its store when the configuration is
+built. Rebuild, replacing `<host>` with your host's name, then launch:
 
 ```sh
 sudo nixos-rebuild switch --flake '.#<host>'
@@ -102,13 +98,33 @@ heroes-te          # the game
 heroes-te-editor   # the scenario editor
 ```
 
-
 The module's options are `programs.homm1-te`, and its launchers, menu entries
 and icons carry `-te`, so the port branch's flake (`programs.homm1`, `heroes`
 and `heroes-editor`, the Buka edition) installs beside it.
 `programs.homm1-te.locale = "en"` builds the programs with English text and
 menus, and `programs.homm1-te.editor.enable = false` leaves the editor out;
 [more about the install](docs/te/README.md#installing-it-with-the-flake).
+
+## Play on Windows
+
+There is no finished program to download, so [build it](#build) first.
+`heroes.exe` and `heroes-editor.exe` are single files that need no DLL. Copy
+them into the folder of the installed game, the one with `DATA`, `MAPS`,
+`GAMES`, `SOUND` and `ANIM`, and start them there. Elsewhere, start them with
+`--data C:\Games\Heroes`, or set `HOMM1_DATA` to that folder.
+
+Settings are in `%APPDATA%\homm1`.
+
+## Play in the browser
+
+```sh
+nix run github:sushi-shi/homm1-decomp/new-world-te#web
+```
+
+Then open `http://127.0.0.1:8000/`, choose your game folder and press **Play**.
+`?program=editor` at the end of the address opens the scenario editor. The page
+copies the files into the browser's storage and uploads nothing. Saved games
+stay there, until you clear the data of the site.
 
 ## Controls
 
@@ -131,32 +147,55 @@ original's shortcuts.
 | Combat: skip the stack's turn, cast, view the hero, view the stack | Space, C, H, T |
 | Close a dialog | Escape |
 
-## Build from source
+## Languages
 
-From the `new-world-te` branch:
+The programs are built in one language: Russian, or English with
+`-DHOMM1_LOCALE=en`. In a NixOS configuration it is the option `locale = "en"`.
+The maps and other data files stay as Buka made them.
+[How the text is kept, and how to add a language](docs/port/README.md#the-text-catalog)
+
+## Build
+
+In a checkout of this branch:
+
+| Command | Result |
+| --- | --- |
+| `nix build .#native` | Linux: `result/bin/homm1` and `homm1-editor`, after their tests |
+| `nix build .#windows` | Windows: `result/bin/heroes.exe` and `heroes-editor.exe` |
+| `nix build .#wasm` | Browser: the finished page in `result/share/homm1-web` |
+| `nix develop -c python3 build.py --target all` | The original's 32-bit Windows programs, with Visual C++ 6.0: `build/ru/HEROES.EXE` and `EDITOR.EXE` |
+
+`nix flake check` builds and tests everything but the page.
+
+The edition corrects bugs of the original, so its builds turn on
+[`HOMM1_FIX_BUGS`](docs/optional-fixes.md) too. `-DHOMM1_FIX_BUGS=OFF` keeps
+those bugs of the original that the edition itself does not change. With Nix,
+use `nix run .#original-bugs`, or `fixBugs = false` in a NixOS configuration.
+Some faults are [always corrected](docs/port/divergences.md), because the game
+could not run on other systems with them.
+
+### Build without Nix
+
+You need CMake 3.25 or newer, Ninja, Python 3 and a compiler with C++20: GCC 12
+or Clang 15, or newer. CMake downloads SDL 3 if it is not installed.
 
 ```sh
-nix develop
 cmake --preset linux
 cmake --build --preset linux
 build/linux/heroes --data /path/to/game           # the game
 build/linux/heroes-editor --data /path/to/game    # the editor
+ctest --preset linux                              # the tests
 ```
 
-The game folder is the one holding `DATA`, `MAPS`, `GAMES`, `SOUND` and
-`ANIM` (in any case): an installed game, or `~/.local/share/homm1-te/data/game`
-after a first `nix run`. Without `--data` the programs also look beside
-themselves and in the current folder. `-DHOMM1_LOCALE=en` builds the English
-text. Without Nix: CMake 3.25, Ninja, a C++20 compiler (GCC 12+ or Clang
-15+) and Python 3; CMake downloads and builds SDL 3 when it is not installed.
-Details, tests and the Visual C++ 6 build: [docs/port](docs/port/README.md);
-the edition's changes and how each is implemented: [docs/te](docs/te/README.md).
+On Windows, use [MinGW-w64](https://www.mingw-w64.org/), for example the UCRT64
+GCC of MSYS2, and Git, and the preset `windows`:
 
-## Browser
+```powershell
+cmake --preset windows
+cmake --build --preset windows
+```
 
-### Linux
-
-Inside `nix develop`:
+For the browser you need [Emscripten](https://emscripten.org/):
 
 ```sh
 emcmake cmake --preset wasm
@@ -164,13 +203,12 @@ cmake --build --preset wasm
 python3 -m http.server --directory build/wasm
 ```
 
-### Windows
-
 The browser version can be built directly on Windows. Install
-[Git](https://git-scm.com/downloads/win), [Python 3](https://www.python.org/downloads/windows/),
-[CMake 3.25+](https://cmake.org/download/) and [Ninja](https://ninja-build.org/),
-with their commands available on `PATH`. In PowerShell, from your `new-world-te`
-checkout:
+[Git](https://git-scm.com/downloads/win),
+[Python 3](https://www.python.org/downloads/windows/),
+[CMake 3.25+](https://cmake.org/download/) and
+[Ninja](https://ninja-build.org/), with their commands available on `PATH`. In
+PowerShell, from your `new-world-te` checkout:
 
 ```powershell
 git clone --depth 1 --branch 5.0.6 https://github.com/emscripten-core/emsdk.git build/emsdk
@@ -186,83 +224,60 @@ python -m http.server --directory build/wasm
 CMake downloads SDL automatically. For later builds, repeat from
 `Set-ExecutionPolicy`.
 
-### Play
+[More about building and testing](docs/port/README.md)
 
-Open [the game](http://localhost:8000/), choose your game folder and press
-**Play**; `?program=editor` opens the scenario editor. The files are copied
-into the browser's storage for the page and nothing is uploaded; saved games
-stay there, and clearing the site's data removes them.
+### Visual Studio
 
-## Visual Studio
+[vs/Heroes1.sln](vs/Heroes1.sln) opens in Visual Studio 2022 or newer with the
+workload "Desktop development with C++". It builds the Windows version with
+MinGW in the default WSL 2 distribution, which needs Nix with flakes enabled.
+Choose **Release-en**, **Release-ru**, **Debug-en** or **Debug-ru** (x64). The
+programs are in `build/vs/<configuration>/game/` and `editor/`. Set `HOMM1_DATA`
+to your game folder before you start Visual Studio, and use Start Without
+Debugging. The property `Homm1FixBugs`, `1` unless you set it, turns the
+[optional fixes](docs/optional-fixes.md) on or off. Clone with LF line endings:
+`git -c core.autocrlf=false clone ...`.
 
-Open [vs/Heroes1.sln](vs/Heroes1.sln) in Visual Studio 2022 or newer
-with **Desktop development with C++** installed. The Makefile projects run
-the Windows build in the default x86-64 WSL 2 distribution. Install Nix
-with flakes enabled there and check that `bash -lc "nix --version"` works.
-Keep LF line endings when cloning on Windows (`git -c core.autocrlf=false clone ...`).
+## Reading the source
 
-Select **Release-en**, **Release-ru**, **Debug-en** or **Debug-ru** (x64).
-Build the game or editor individually, or build the solution for both.
-MinGW writes `heroes.exe` and `heroes-editor.exe` under
-`build/vs/<configuration>/game/` and `editor/` respectively.
-Set `HOMM1_DATA` to your installed game folder before starting Visual
-Studio, then use **Start Without Debugging** (Ctrl+F5). Debug builds use
-MinGW debug information. Edit `src/` and `include/`, which the projects
-list automatically.
+| Folder | Contents |
+| --- | --- |
+| [src/SOURCE](src/SOURCE) | The game: adventure map, towns, combat, computer players, network play |
+| [src/BASE](src/BASE) | Windows, widgets, archives, pictures, fonts, sound and input, shared with the editor |
+| [src/EDITOR](src/EDITOR) | The scenario editor and its [random map generator](src/EDITOR/MAPOBJ.cpp) |
+| [src/PLATFORM](src/PLATFORM) | Window, sound, files and network on each system, with SDL 3, and the page for the browser |
+| [src/PORT](src/PORT) | What replaces the parts of the game that were written for Windows or in assembly |
+| [include](include) | Headers |
+| [locales](locales) | The text of the game and the editor, one file for each language |
+| [tests/port](tests/port), [tools/port](tools/port) | Tests, and the tools that run them |
+| [vendor](vendor) | LZHUF, which packs a save for sending, and libraries |
 
-## Windows (native)
+- [What the edition changes, and how](docs/te/README.md)
+- [How the port works](docs/port/README.md)
+- [The bugs you can fix or keep](docs/optional-fixes.md)
+- [Where the game differs from the original](docs/port/divergences.md), and
+  which of its other bugs the edition fixes
+- [What porting this code takes](docs/port/lessons.md)
+- [What each release changed](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/versions/README.md)
 
-Build the Windows game and editor on Linux with Nix. This command selects
-the `new-world-te` branch directly and works outside a checkout.
+## Contributing
 
-```sh
-nix build github:sushi-shi/homm1-decomp/new-world-te#windows
-```
+Send work on the native versions of the Tournament Edition to `new-world-te`.
+Say which systems you tested. Changes to what the edition does are made on
+`engine-te` first and then here.
 
-`result/bin` holds the edition's `heroes.exe` and `heroes-editor.exe`, each a
-single statically linked file that needs no DLL beside it. Copy them into a writable copy of
-your installed game folder (the one with `DATA`, `MAPS`, `GAMES`, `SOUND` and
-`ANIM`) and start `heroes.exe` or `heroes-editor.exe` there; the edition's
-lossless music goes in an `Audio` folder there (`Track NN.flac`). Elsewhere,
-start them with `--data C:\Games\Heroes` or set `HOMM1_DATA` to that folder
-(the quotes cmd's `set HOMM1_DATA="C:\Games\Heroes"` keeps are fine).
+| Branch | What to send there |
+| --- | --- |
+| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Work on the native game itself. It is merged into this branch. |
+| [`engine-te`](https://github.com/sushi-shi/homm1-decomp/tree/engine-te) | Changes to what the edition does |
+| [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003) | Mistakes in the reconstruction of the original |
 
-For a local Windows build, check out `new-world-te`. Use [MinGW-w64](https://www.mingw-w64.org/) (for example
-MSYS2's UCRT64 GCC), CMake 3.25+, Ninja, Python 3 and Git on `PATH`.
-Add `-DHOMM1_LOCALE=en` to the first command for English text and menus.
-
-```powershell
-cmake --preset windows
-cmake --build --preset windows
-```
-
-CMake links SDL in, downloading it unless a static SDL3 is installed:
-`build\windows\heroes.exe` and `heroes-editor.exe` need no DLL beside them.
-Settings and the converted help are kept in `%APPDATA%\homm1`.
-
-## Multiplayer
-
-- Network, modem and direct-connection games run over TCP between the
-  native programs, the Windows build and, over a serial line under Wine, the
-  retail program: [multiplayer](docs/port/README.md#multiplayer).
-- Network games need the same version on both sides: the edition's
-  protocol refuses the Buka game's.
-
-## Documentation
-
-- [Port guide](docs/port/README.md): details, tests and the original's Visual
-  C++ 6 build
-- [Help](docs/port/README.md#help): the game's own help book
-  (`HELP\HEROES.HLP`), converted to a page in your browser
-- [Divergences](docs/port/divergences.md): where the port behaves differently
-  from the original, and why
-- [Lessons](docs/port/lessons.md): what porting this code takes
-- [Tournament Edition](docs/te/README.md): the edition's changes, how each is
-  implemented, and [the edition on the native port](docs/te/README.md#the-edition-on-the-native-port-new-world-te)
+All branches are in the
+[full list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches).
 
 ## License
 
-Original project contributions are dedicated to the public domain under
-[CC0 1.0](LICENSE), to the extent of the contributors' rights. This does not
-grant rights to New World Computing's or Buka's game or to the Microsoft, RAD
-Game Tools or other third-party material it uses. Game assets are not included.
+The project's own work is in the public domain under [CC0 1.0](LICENSE). This
+gives no rights to New World Computing's or Buka's game, to the work of the
+authors of the Tournament Edition, or to the Microsoft, RAD Game Tools and other
+material it uses. Game files are not included.

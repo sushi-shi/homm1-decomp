@@ -9853,6 +9853,23 @@ void SetTileVariant(mapCell* cell, i32 firstTile) {
         cell->m_tileIndex = firstTile + Random(0, TERRAIN_TILE_VARIANT_COUNT - 1);
 }
 
+// The terrain of a cell beside another. Beyond the edges of the map that is
+// `outside`.
+static i32 TerrainBeside(const editMap& map, i32 x, i32 y, i32 outside) {
+#if HOMM1_FIX_BUGS
+    if (x >= MAP_CELL_GRID_SIZE || y >= MAP_CELL_GRID_SIZE)
+        return outside;
+#else
+    // The original looked one cell past the edges. Below a column that is the
+    // top of the next one. Past the last column it is the table of the objects'
+    // numbers, where a cell without an object reads as water.
+    static_cast<void>(outside);
+    if (x * MAP_CELL_GRID_SIZE + y >= MAP_CELL_GRID_SIZE * MAP_CELL_GRID_SIZE)
+        return TERRAIN_WATER;
+#endif
+    return CELL_TERRAIN(&map.cells[0][0] + x * MAP_CELL_GRID_SIZE + y);
+}
+
 void editManager::BlendTerrain(
     i16 terrain,
     u8,
@@ -9887,16 +9904,14 @@ void editManager::BlendTerrain(
                     north = 1;
                 else
                     surrounding = CELL_TERRAIN(&m_map.cells[x][y - 1]);
-                // The original tested the map edges against MAP_CELL_GRID_SIZE,
-                // one past the last cell, and so read the cell beyond the edge.
-                if (y == MAP_CELL_GRID_SIZE - 1 || CELL_TERRAIN(&m_map.cells[x][y + 1]) == terrain)
+                if (TerrainBeside(m_map, x, y + 1, terrain) == terrain)
                     south = 1;
                 else
-                    surrounding = CELL_TERRAIN(&m_map.cells[x][y + 1]);
-                if (x == MAP_CELL_GRID_SIZE - 1 || CELL_TERRAIN(&m_map.cells[x + 1][y]) == terrain)
+                    surrounding = TerrainBeside(m_map, x, y + 1, terrain);
+                if (TerrainBeside(m_map, x + 1, y, terrain) == terrain)
                     east = 1;
                 else
-                    surrounding = CELL_TERRAIN(&m_map.cells[x + 1][y]);
+                    surrounding = TerrainBeside(m_map, x + 1, y, terrain);
                 if (x == 0 || CELL_TERRAIN(&m_map.cells[x - 1][y]) == terrain)
                     west = 1;
                 else
@@ -9914,23 +9929,19 @@ void editManager::BlendTerrain(
                     nw = 1;
                 else
                     surrounding = CELL_TERRAIN(&m_map.cells[x - 1][y - 1]);
-                if (x == 0 || y == MAP_CELL_GRID_SIZE - 1
-                    || CELL_TERRAIN(&m_map.cells[x - 1][y + 1]) == terrain)
+                if (x == 0 || TerrainBeside(m_map, x - 1, y + 1, terrain) == terrain)
                     sw = 1;
                 else
-                    surrounding = CELL_TERRAIN(&m_map.cells[x - 1][y + 1]);
-                if (x == MAP_CELL_GRID_SIZE - 1 || y == MAP_CELL_GRID_SIZE - 1
-                    || CELL_TERRAIN(&m_map.cells[x + 1][y + 1]) == terrain)
+                    surrounding = TerrainBeside(m_map, x - 1, y + 1, terrain);
+                if (TerrainBeside(m_map, x + 1, y + 1, terrain) == terrain)
                     se = 1;
                 else
-                    surrounding = CELL_TERRAIN(&m_map.cells[x + 1][y + 1]);
-                if (x == MAP_CELL_GRID_SIZE - 1 || y == 0
-                    || CELL_TERRAIN(&m_map.cells[x + 1][y - 1]) == terrain)
+                    surrounding = TerrainBeside(m_map, x + 1, y + 1, terrain);
+                if (y == 0 || TerrainBeside(m_map, x + 1, y - 1, terrain) == terrain)
                     ne = 1;
-                else if (y < MAP_CELL_GRID_SIZE - 1)
-                    // The original takes the south-east cell here; on the
-                    // bottom row there is none.
-                    surrounding = CELL_TERRAIN(&m_map.cells[x + 1][y + 1]);
+                else
+                    // The original takes the south-east cell here.
+                    surrounding = TerrainBeside(m_map, x + 1, y + 1, surrounding);
                 if (!((north && ne && east) || (north && nw && west) || (south && se && east)
                       || (south && sw && west))
                     && !m_map.cells[x][y].m_objectTileset) {

@@ -12,7 +12,8 @@ cmake --preset linux            # presets: linux, wasm (emcmake), windows (MinGW
 cmake --build --preset linux
 build/linux/heroes --data DIR   # build/linux/heroes-editor: the editor
 ctest --preset linux            # HOMM1_DATA=DIR adds the tests on game data
-nix flake check                 # native, sanitized, windows, windows-tests, launcher
+cmake --preset linux -DHOMM1_FIX_BUGS=OFF  # without the optional fixes; test both settings
+nix flake check                 # native, original-bugs, sanitized, windows, windows-tests, launcher
 nix build .#windows             # also .#native, .#wasm; nix run .#web serves it
 HOMM1_GAME=PATH nix run         # heroes-te; .#heroes-te-editor; .#native -- --data DIR
 ```
@@ -38,10 +39,13 @@ HOMM1_GAME=PATH nix run         # heroes-te; .#heroes-te-editor; .#native -- --d
 
 ## Branch rules
 
-- `new-world` and `engine-buka-2003` stay faithful to the original's gameplay;
-  `docs/port/divergences.md` lists what must differ.
-- `engine-te` and `new-world-te` fix bugs as normal code. Make a change to the
-  edition on `engine-te` first, then here.
+- The edition's own changes, its bug fixes among them (`docs/te/changes.tsv`),
+  are always on. Make a change to the edition on `engine-te` first, then here.
+- Always correct what the game cannot run with on other systems, and add it to
+  `docs/port/divergences.md`. Other fixes that are not part of the edition go to
+  `engine-buka-2003`, behind `HOMM1_FIX_BUGS`, which is on by default here and
+  off on `new-world` ([docs/optional-fixes.md](docs/optional-fixes.md)).
+- The shared sources keep compiling with Visual C++ 6 (`build.py --target all`).
 - Windows builds stay fully static: each `.exe` imports only Windows' own DLLs.
 - Merge only changes that add no new complexity.
 - `homm1 ripple merge new-world-te` on `decomp-buka-2003` merges `new-world`

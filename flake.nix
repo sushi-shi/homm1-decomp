@@ -74,9 +74,15 @@
         # reports would be noise; the build sandbox also blocks LeakSanitizer.
         preCheck = "export ASAN_OPTIONS=detect_leaks=0";
       });
+      # Without the optional fixes (docs/optional-fixes.md), which are on in
+      # this branch.
+      original-bugs = native.overrideAttrs (old: {
+        pname = "homm1-native-original-bugs";
+        cmakeFlags = old.cmakeFlags ++ [ "-DHOMM1_FIX_BUGS=OFF" ];
+      });
       # The installable game: `heroes-te` and `heroes-te-editor` on the native
       # programs, with the player's game data laid out in the store when
-      # `game` is given (nix/game.nix; README, "Install with a NixOS flake").
+      # `game` is given (nix/game.nix; README, "Install it on NixOS").
       # On new-world-te the programs are the Tournament Edition; its launchers,
       # desktop entries and icons carry `-te`, its saved games live in their
       # own per-user folder (homm1-te) and its settings in their own files
@@ -92,7 +98,7 @@
         let
           cfg = config.programs.homm1-te;
           package = cfg.package.override {
-            inherit (cfg) game locale;
+            inherit (cfg) game locale fixBugs;
             editor = cfg.editor.enable;
           };
         in {
@@ -114,6 +120,11 @@
               default = "ru";
               example = "en";
               description = "Language compiled into the programs (locales/<LANG>.json).";
+            };
+            fixBugs = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Whether to fix the bugs of the original in docs/optional-fixes.md.";
             };
             editor.enable = lib.mkOption {
               type = lib.types.bool;
@@ -155,6 +166,11 @@
           program = "${game}/bin/heroes-te";
           meta.description = "The native Tournament Edition; HOMM1_GAME=PATH (your Buka 2003 game) on first run";
         };
+        original-bugs = {
+          type = "app";
+          program = "${game.override { fixBugs = false; }}/bin/heroes-te";
+          meta.description = "The Tournament Edition without the optional fixes; HOMM1_GAME=PATH on first run";
+        };
         heroes-te-editor = {
           type = "app";
           program = "${game}/bin/heroes-te-editor";
@@ -187,12 +203,12 @@
         };
       };
       packages.${system} = {
-        inherit native sanitized windows;
+        inherit native sanitized original-bugs windows;
         default = game;
         wasm = wasm.site;
       };
       checks.${system} = {
-        inherit native sanitized windows;
+        inherit native sanitized original-bugs windows;
         windows-tests = windowsChecks.tests;
         launcher = game;
       };

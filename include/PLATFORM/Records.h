@@ -55,7 +55,7 @@ public:
 
     // Writes the whole record set to a game path; on hosts that support it
     // the file is replaced only once the new contents are safely on disk.
-    bool SaveFile(const char* path) const;
+    bool SaveFile(const char* path, bool* created = NULL) const;
 
 private:
     std::vector<u8> m_bytes;

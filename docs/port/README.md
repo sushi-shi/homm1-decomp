@@ -20,7 +20,8 @@ only its toolchain and packages. The Visual C++ 6 build of `HEROES.EXE` and
 - [Keeping up with the engine branch](#keeping-up-with-the-engine-branch)
 - [Porting lessons](lessons.md): the defect classes a port of this code runs
   into and the guard for each
-- [Differences from the original](divergences.md)
+- [Differences from the original](divergences.md), and the
+  [optional fixes](../optional-fixes.md)
 
 ## Build and run
 
@@ -42,7 +43,7 @@ The presets (`CMakePresets.json`) are `linux`, `wasm` (configured with
 `nix run .#native` and `nix run .#native-editor` build and run them from the
 flake (pass `-- --data DIR`). To install them with your game data as
 `heroes-te` and `heroes-te-editor`, with a NixOS or home-manager module, see
-[Install with a NixOS flake](../../README.md#install-with-a-nixos-flake);
+[Install it on NixOS](../../README.md#install-it-on-nixos);
 the launchers and the data import are `nix/game.nix`, `nix/launch.sh` and
 `nix/game-data.py`.
 
@@ -265,13 +266,14 @@ direct-connection game between the native program and the Visual C++ build
 (or the retail `HEROES.EXE`) under Wine: Wine's COM1 is a pseudo-terminal
 that socat joins to the native program's TCP line. The native side hosts,
 the Windows side joins, and both play a full turn cycle; every saved game
-sent must arrive with the same hash. Against the Visual C++ build all
+sent must arrive with the same hash. Build both with `HOMM1_FIX_BUGS`: then all
 transfers agree byte for byte. Against the retail program they agree
 except where the retail program's own defects strike: it decodes a save
 with a window it did not reset (two padding bytes of the map name arrive as
 zeros) and sends its own saves without the compressed stream's last four
 bytes (the last bytes of the map visit flags arrive as whatever the
-receiver's buffer held); see [divergences.md](divergences.md).
+receiver's buffer held). Without `HOMM1_FIX_BUGS` this program does the same;
+see the [optional fixes](../optional-fixes.md#saving-and-network-games).
 
 NetBIOS play between the native program and a Windows one is out of reach:
 Wine's NetBIOS (`netapi32`, version 11.8) implements neither `NCBLISTEN`,
@@ -314,9 +316,20 @@ of older-format maps) is accounted for in its header comment; saving the saved
 map again must reproduce it.
 `save_diskfull` saves on a full disk (the save's temporary file is a link to
 `/dev/full`) and checks that the game reports it and goes on.
+`save_nofile` makes the save impossible to create: the original ends then, and
+so does the game unless it is built with `HOMM1_FIX_BUGS`.
 `game_regressions_test` and `editor_regressions_test` (with `HOMM1_DATA`,
-headless) check the retail out-of-bounds defects fixed in the shared units;
+headless) check the original's defects in the shared units, the out-of-bounds
+ones that are always corrected and the [optional fixes](../optional-fixes.md);
 they are most useful in the sanitizer build.
+
+The tests know which setting of `HOMM1_FIX_BUGS` they were built with. With
+`-DHOMM1_FIX_BUGS=ON` they check the fixes. Without it they check that the
+original's behaviour is still there: `game_regressions_test`,
+`editor_regressions_test`, `lzhuf_test`, `net_game_test` and `save_nofile` have
+such cases, marked `original:`. After a change to one of the fixes, run them in
+a build of each kind.
+
 `net_game_test` (with `HOMM1_DATA` and SDL’s dummy drivers) runs two instances on
 localhost with scripted input: a new network game through a full turn cycle;
 a network battle, from a copy of that game's first save with the guest's
@@ -327,8 +340,8 @@ sends, receives and loads, and of every battle's outcome (result, armies as
 fought, heroes); the hashes must agree at every hand-off.
 The `*_replay` tests replay the fuzz harnesses' regression inputs (see
 [Fuzzing the file parsers](#fuzzing-the-file-parsers)).
-`nix flake check` builds the native and sanitizer builds and runs their tests
-(without game data), builds the Windows programs and runs `file_test` and
+`nix flake check` builds the native program as it is, with the optional fixes
+and with sanitizers, and runs their tests (without game data), builds the Windows programs and runs `file_test` and
 `data_root_test` under Wine (`windows-tests`), and builds the `heroes`
 launchers (`nix/game.nix`) without game data. `HOMM1_DATA=DIR nix run
 .#windows-smoke` starts the Windows build under Wine and Xvfb from a
@@ -476,12 +489,12 @@ programs write (saved games in `GAMES`, maps in `MAPS`, high scores and the
 network save in `DATA`) are copied from it once and never overwritten or
 brought back after being deleted. `--data DIR` or `HOMM1_DATA` bypasses the
 launcher's folder and runs on `DIR` as it is. The package overrides as
-`.override { game = ...; locale = "en"; editor = false; }`; the module's
-options (`programs.homm1-te.game`, `.locale`, `.editor.enable`, `.package`) do
-the same. The launchers, menu entries, icons, per-user folder and module
-options all carry `-te`, apart from the port branch's (`heroes`,
-`heroes-editor`, `homm1`, `programs.homm1`), so both editions install side by
-side.
+`.override { game = ...; locale = "en"; editor = false; fixBugs = false; }`;
+the module's options (`programs.homm1-te.game`, `.locale`, `.editor.enable`,
+`.fixBugs`, `.package`) do the same. The launchers, menu entries, icons,
+per-user folder and module options all carry `-te`, apart from the port
+branch's (`heroes`, `heroes-editor`, `homm1`, `programs.homm1`), so both
+editions install side by side.
 
 ## The Visual C++ 6 build
 
