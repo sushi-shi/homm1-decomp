@@ -479,7 +479,6 @@ void hero::Deallocate(void) {
     i32 availSlot;
 
     oldOwner = m_owner;
-    playerPtr = &gGame->m_players[m_owner];
     gAdvManager->MobilizeCurrHero(false);
     gAdvManager->HideRoute(false, false, false);
     if (IsEmbarked()) {
@@ -501,34 +500,41 @@ void hero::Deallocate(void) {
         for (i = 0; i < ARMY_GROUP_SLOT_COUNT; i++)
             m_army.Dismiss(i);
     }
-    heroNum = -1;
-    for (i = 0; i < playerPtr->m_heroCount; i++) {
-        if (playerPtr->m_heroIds[i] == m_id)
-            heroNum = i;
-    }
-    for (i = heroNum; i < playerPtr->m_heroCount - 1; i++)
-        playerPtr->m_heroIds[i] = playerPtr->m_heroIds[i + 1];
-    playerPtr->m_heroIds[playerPtr->m_heroCount - 1] = HERO_ID_NONE;
-    if (playerPtr->m_currentHero == m_id) {
-        playerPtr->m_currentHero = HERO_ID_NONE;
-        if (gCurPlayer == m_owner) {
-            gAdvManager->m_cursorActive = false;
-            gGame->m_map[m_x][m_y].m_flags &= ~MAP_CELL_HERO_CURSOR;
+    // A hero without an owner, left on the map by a bug of the original, is in
+    // nobody's list. The original changed what lies before the players.
+    if (m_owner >= 0) {
+        playerPtr = &gGame->m_players[m_owner];
+        heroNum = -1;
+        for (i = 0; i < playerPtr->m_heroCount; i++) {
+            if (playerPtr->m_heroIds[i] == m_id)
+                heroNum = i;
         }
-        if (oldOwner == gCurPlayer)
-            gAdvManager->m_heroMobilized = false;
+        for (i = heroNum; i < playerPtr->m_heroCount - 1; i++)
+            playerPtr->m_heroIds[i] = playerPtr->m_heroIds[i + 1];
+        playerPtr->m_heroIds[playerPtr->m_heroCount - 1] = HERO_ID_NONE;
+        if (playerPtr->m_currentHero == m_id) {
+            playerPtr->m_currentHero = HERO_ID_NONE;
+            if (gCurPlayer == m_owner) {
+                gAdvManager->m_cursorActive = false;
+                gGame->m_map[m_x][m_y].m_flags &= ~MAP_CELL_HERO_CURSOR;
+            }
+            if (oldOwner == gCurPlayer)
+                gAdvManager->m_heroMobilized = false;
+        }
+        playerPtr->m_heroCount--;
+        playerPtr->m_heroLocatorPage = 0;
     }
-    playerPtr->m_heroCount--;
-    playerPtr->m_heroLocatorPage = 0;
     gGame->m_heroOwners[m_id] = HERO_AVAILABILITY_UNAVAILABLE;
     if (gRetreatWin) {
         availSlot = Random(0, HERO_AVAILABLE_SLOT_COUNT - 1);
-        if (gGame->m_heroOwners[gGame->m_players[m_owner].m_availableHeroIds[availSlot]]
-            == HERO_AVAILABILITY_RETREATED)
-            gGame->m_heroOwners[gGame->m_players[m_owner].m_availableHeroIds[availSlot]] =
-                HERO_AVAILABILITY_UNAVAILABLE;
-        gGame->m_players[m_owner].m_availableHeroIds[availSlot] = m_id;
-        gGame->m_heroOwners[m_id] = HERO_AVAILABILITY_RETREATED;
+        if (m_owner >= 0) {
+            if (gGame->m_heroOwners[gGame->m_players[m_owner].m_availableHeroIds[availSlot]]
+                == HERO_AVAILABILITY_RETREATED)
+                gGame->m_heroOwners[gGame->m_players[m_owner].m_availableHeroIds[availSlot]] =
+                    HERO_AVAILABILITY_UNAVAILABLE;
+            gGame->m_players[m_owner].m_availableHeroIds[availSlot] = m_id;
+            gGame->m_heroOwners[m_id] = HERO_AVAILABILITY_RETREATED;
+        }
     }
     m_owner = GAME_PLAYER_NONE;
     m_destinationX = m_destinationY = HERO_DESTINATION_NONE;

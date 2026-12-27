@@ -1875,8 +1875,8 @@ void advManager::TransferArtifacts(class hero* sourceHero, class hero* destHero)
                 if (sourceHero->m_artifacts[j] != ARTIFACT_NONE
                     && sourceHero->m_artifacts[j] != ARTIFACT_MAGIC_BOOK) {
                     if (sourceHero->m_artifacts[j] <= ARTIFACT_ULTIMATE_LAST) {
-                        if (gThisNetHumanPlayer[sourceHero->m_owner]
-                            || gThisNetHumanPlayer[destHero->m_owner]) {
+                        if ((sourceHero->m_owner >= 0 && gThisNetHumanPlayer[sourceHero->m_owner])
+                            || (destHero->m_owner >= 0 && gThisNetHumanPlayer[destHero->m_owner])) {
                             sprintf(
                                 gText,
                                 localization::Tr("event.artifact.disappears"),
@@ -2350,7 +2350,7 @@ void advManager::DoAIEvent(class mapCell* cell, class hero* eventHero, i32 x, i3
                 return;
             if (opponent->m_locationType == MAP_EVENT_TRIGGER(MAP_OBJECT_TOWN))
                 heroTown = gGame->GetTown(opponent->m_locationMetadata);
-            if (!gHumanPlayer[opponent->m_owner]) {
+            if (!IsHumanOwner(opponent->m_owner)) {
                 battleResult = gPhilAI->QuickCombat(
                     &eventHero->m_army,
                     eventHero,

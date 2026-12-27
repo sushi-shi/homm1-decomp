@@ -1137,7 +1137,8 @@ void combatManager::DoVictory(i8 winningSide) {
                 levelsGained = gAdvManager->GiveExperience(
                     m_heroes[winningSide],
                     m_experienceValue[COMBAT_OPPOSING_SIDE(winningSide)],
-                    !gThisNetHumanPlayer[m_heroes[winningSide]->m_owner]
+                    m_heroes[winningSide]->m_owner < 0
+                        || !gThisNetHumanPlayer[m_heroes[winningSide]->m_owner]
                 );
                 if (!gRetreatWin && m_heroes[COMBAT_ATTACKER_SIDE]
                     && m_heroes[COMBAT_DEFENDER_SIDE]) {

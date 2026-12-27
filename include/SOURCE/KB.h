@@ -197,6 +197,14 @@ extern char gMapDescription[];
 extern char gAggPathName[];
 extern i32 gNumHumanPlayers;
 extern b32 gHumanPlayer[];
+
+// Whether a person plays for this owner. Without HOMM1_FIX_BUGS a cell of the
+// map can name a hero that has no owner (-1) or that is for hire
+// (HERO_AVAILABILITY_RETREATED); those count as the computer's.
+inline b32 IsHumanOwner(i32 owner) {
+    return owner >= 0 && owner < GAME_PLAYER_COUNT && gHumanPlayer[owner];
+}
+
 void InitMainClasses(void);
 void InitVars(void);
 b32 InterpretCommandLine(void);
