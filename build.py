@@ -4,6 +4,7 @@ SP5 toolchain under Wine.
 
     python3 build.py [--target game|editor|all] [--locale LANG] [--toolchain DIR]
                      [--icon-from EXE ...] [--jobs N] [--out DIR]
+                     [--fix-bugs | --no-fix-bugs]
 
 `--target` selects the program (build.json `targets`; default: the game).
 The editor shares the BASE library and the kbwin, REQUEST and wingraph
@@ -20,6 +21,8 @@ compile with llvm-rc and llvm-cvtres in the language's resource language.
 The icons are retail assets: `--icon-from` names your HEROES.EXE and/or
 EDITOR.EXE (repeatable; each program takes the icon of the file with its
 name); without it the program carries its menus and About box but no icon.
+`--fix-bugs` sets HOMM1_FIX_BUGS, which turns on the fixes in
+docs/optional-fixes.md; FIX_BUGS is this branch's default.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "build"
+FIX_BUGS = False
 
 
 def windows(path: Path) -> str:
@@ -77,7 +81,7 @@ class Wine:
             raise SystemExit(f"{tool} failed for {expect.name}:\n{output}")
 
 
-def compile_unit(wine: Wine, target: str, unit: dict) -> Path:
+def compile_unit(wine: Wine, target: str, unit: dict, defines: list[str]) -> Path:
     source = OUT / "localized" / unit["source"]
     obj = OUT / target / "obj" / f"{unit['unit']}.obj"
     obj.parent.mkdir(parents=True, exist_ok=True)
@@ -86,7 +90,7 @@ def compile_unit(wine: Wine, target: str, unit: dict) -> Path:
             wine.run("ML.EXE", ["/nologo", "/c", f"/Fo{windows(obj)}", windows(source)],
                      Path(scratch), obj)
         else:
-            wine.run("CL.EXE", [*unit["flags"], f"/Fo{windows(obj)}", windows(source)],
+            wine.run("CL.EXE", [*unit["flags"], *defines, f"/Fo{windows(obj)}", windows(source)],
                      Path(scratch), obj)
     print(f"  {target}: {unit['unit']}", flush=True)
     return obj
@@ -251,7 +255,11 @@ def build() -> int:
     parser.add_argument("--locale", default=manifest.get("locale", "ru"),
                         choices=sorted(p.stem for p in (ROOT / "locales").glob("*.json")),
                         help="the language (locales/LANG.json; default: %(default)s)")
+    parser.add_argument("--fix-bugs", action=argparse.BooleanOptionalAction, default=FIX_BUGS,
+                        help="turn on the optional fixes, docs/optional-fixes.md "
+                             "(default: %(default)s)")
     args = parser.parse_args()
+    defines = [f"/DHOMM1_FIX_BUGS={int(args.fix_bugs)}"]
     OUT = args.out.resolve() / args.locale
     if args.toolchain is None or not (args.toolchain / compiler / "bin/CL.EXE").is_file():
         parser.error(f"--toolchain (or HOMM1_TOOLCHAIN) must hold {compiler}/bin/CL.EXE; "
@@ -274,7 +282,7 @@ def build() -> int:
         print(f"{target}: compiling {len(units)} units", flush=True)
         with ThreadPoolExecutor(args.jobs) as pool:
             objects = dict(zip((u["unit"] for u in units),
-                               pool.map(lambda u: compile_unit(wine, target, u), units)))
+                               pool.map(lambda u: compile_unit(wine, target, u, defines), units)))
         rsrc = resources(target, contract["resources"], icon_of.get(target), args.locale)
         print(f"built {link(wine, target, contract, objects, rsrc)}", flush=True)
     return 0

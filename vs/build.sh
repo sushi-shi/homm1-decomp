@@ -4,6 +4,8 @@ set -eu
 program=$1
 config=$2
 action=$3
+fix_bugs=--no-fix-bugs
+if [[ ${4:-0} == 1 ]]; then fix_bugs=--fix-bugs; fi
 
 out="build/vs/$config"
 exe=HEROES.EXE
@@ -17,6 +19,6 @@ fi
 # temporary objects on Linux even when the checkout is on Windows.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-python3 build.py --target "$program" --locale "$config" --out "$work"
+python3 build.py --target "$program" --locale "$config" --out "$work" "$fix_bugs"
 mkdir -p "$out"
 cp "$work/$config/$exe" "$out/"

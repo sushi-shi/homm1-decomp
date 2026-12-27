@@ -11,6 +11,7 @@ change.
 nix develop                     # Wine, LLVM, Python and the pinned VC6 toolchain
 python3 build.py                # build/ru/HEROES.EXE; --locale en, --icon-from EXE
 python3 build.py --target all   # also build/ru/EDITOR.EXE
+python3 build.py --fix-bugs     # with the optional fixes; build both ways
 python3 catalog.py check        # every language's catalog
 nix run .#play -- --game PATH   # build and run the game; later runs drop --game
 nix run .#editor -- --window    # the editor, in a 640x480 Wine desktop
@@ -27,9 +28,10 @@ and runs them on the same game code after each merge.
 - Keep save and map layouts, numeric IDs, network messages and the number and
   order of random draws. An early return that skips one draw changes every
   later battle.
-- Keep the original's bugs in the default build. Put a fix behind a
-  compile-time switch that is off by default, say what it changes, and check
-  both settings.
+- Keep the original's bugs in the default build. Put a fix inside
+  `#if HOMM1_FIX_BUGS`, with the original code in the `#else`, and add a row to
+  [docs/optional-fixes.md](docs/optional-fixes.md): how to see the bug, and what
+  happens with the switch off and on. Build both ways.
 - A renamed or new text needs its entry in `locales/messages.pot` and every
   `.po` file.
 
