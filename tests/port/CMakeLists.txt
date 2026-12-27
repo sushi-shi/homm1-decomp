@@ -75,11 +75,13 @@ add_test(NAME save_diskfull
 set_tests_properties(save_diskfull PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400)
 
 # Tests that run the program are told which of the two settings it has.
-set(HOMM1_TEST_SETTING $<$<BOOL:${HOMM1_FIX_BUGS}>:--fixed>)
+set(HOMM1_TEST_SETTING)
+if(HOMM1_FIX_BUGS)
+  set(HOMM1_TEST_SETTING --fixed)
+endif()
 add_test(NAME save_nofile
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/save_roundtrip.py $<TARGET_FILE:homm1> --no-file
-    ${HOMM1_TEST_SETTING}
-  COMMAND_EXPAND_LISTS)
+    ${HOMM1_TEST_SETTING})
 set_tests_properties(save_nofile PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400)
 
 # Every shipped map through the editor's reader and writer (needs HOMM1_DATA).
@@ -115,8 +117,7 @@ endif()
 # hand-off (needs HOMM1_DATA).
 add_test(NAME net_game_test
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/net_game_test.py $<TARGET_FILE:homm1>
-    ${HOMM1_TEST_SETTING}
-  COMMAND_EXPAND_LISTS)
+    ${HOMM1_TEST_SETTING})
 set_tests_properties(net_game_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
 
 # The game importer's archive handling (nix/game-data.py), with a stand-in
