@@ -43,7 +43,7 @@ The presets (`CMakePresets.json`) are `linux`, `wasm` (configured with
 `nix run .#native` and `nix run .#native-editor` build and run them from the
 flake (pass `-- --data DIR`). To install them with your game data as
 `heroes` and `heroes-editor`, with a NixOS or home-manager module, see
-[Install with a NixOS flake](../../README.md#install-it-on-nixos);
+[Install it on NixOS](../../README.md#install-it-on-nixos);
 the launchers and the data import are `nix/game.nix`, `nix/launch.sh` and
 `nix/game-data.py`.
 
