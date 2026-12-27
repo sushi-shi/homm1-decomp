@@ -63,7 +63,7 @@ Choose the first branch that owns the change.
 - `engine-buka-2003` takes small, hand-written C++ improvements: clearer types,
   safer interfaces, simpler control flow. Machine code may change. Keep the
   original behaviour, bugs included, and the save, map and network formats.
-  Put a bug fix behind a compile-time switch that is off by default, and check
+  Put a bug fix inside `#if HOMM1_FIX_BUGS`, which is off by default, and check
   both settings.
 - `new-world` owns large refactors and the native versions for Linux, Windows
   and the browser. It keeps the original gameplay; its

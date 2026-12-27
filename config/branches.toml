@@ -103,6 +103,10 @@ run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--loca
 name = "English game and editor"
 run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--locale", "en"]
 
+[[edge.check]]
+name = "with the optional fixes"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--fix-bugs", "--out", "build/fixed"]
+
 [[edge]]
 from = "engine"
 to = "new-world"
@@ -112,8 +116,8 @@ kind = "merge"
 name = "text catalog"
 run = ["nix", "develop", "-c", "sh", "-c", "python3 catalog.py check && python3 catalog.py update --check"]
 
-# The Linux build with its tests, the same with sanitizers, the Windows build
-# with its tests, and the launcher.
+# The Linux build with its tests, with the optional fixes and with sanitizers,
+# the Windows build with its tests, and the launcher.
 [[edge.check]]
 name = "native builds and tests"
 run = ["nix", "flake", "check"]
@@ -142,6 +146,11 @@ run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--loca
 [[edge.check]]
 name = "English game and editor"
 run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--locale", "en"]
+
+# The Tournament Edition has the optional fixes on by default.
+[[edge.check]]
+name = "without the optional fixes"
+run = ["nix", "develop", "-c", "python3", "build.py", "--target", "all", "--no-fix-bugs", "--out", "build/original"]
 
 [[edge]]
 from = "new-world"

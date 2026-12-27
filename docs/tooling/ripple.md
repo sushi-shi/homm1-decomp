@@ -16,12 +16,13 @@ their own.
 stronger type or a simpler loop may change the machine code, but a saved game
 or a map must still load, two programs must still play each other over the
 network, and the same inputs must give the same result. Keep the number and
-order of random draws. A bug fix goes behind a compile-time switch that is off
-by default; check both settings.
+order of random draws. A bug fix goes inside `#if HOMM1_FIX_BUGS`, which is off
+by default, and into the branch's `docs/optional-fixes.md`; check both settings.
 
 **New World keeps the original gameplay.** It has the native versions and the
-large refactors. Where it must differ from the original program, its
-`docs/port/divergences.md` says how and why.
+large refactors. The same switch turns on the optional fixes. What it has to
+correct to run at all, such as a read outside a table, it always corrects, and
+its `docs/port/divergences.md` says how and why.
 
 ```text
 decomp --export--> source --merge--> engine --merge--> new-world
@@ -178,10 +179,10 @@ full name. The command takes one step: it checks the branch out at
 
 | Branch | Checks |
 | --- | --- |
-| `engine-buka-2003`, `engine-te` | the text catalog; the game and the editor with Visual C++ 6, in Russian and in English |
-| `new-world`, `new-world-te` | the text catalog; `nix flake check` (Linux with its tests, again with sanitizers, Windows with its tests, the launcher); the browser build; the game and the editor with Visual C++ 6 |
+| `engine-buka-2003`, `engine-te` | the text catalog; the game and the editor with Visual C++ 6, in Russian and in English, and again with the other setting of the optional fixes |
+| `new-world`, `new-world-te` | the text catalog; `nix flake check` (Linux with its tests, with both settings of the optional fixes and with sanitizers; Windows with its tests; the launcher); the browser build; the game and the editor with Visual C++ 6 |
 
-The engine's checks take about three minutes. New World's took seven with four
+The engine's checks take about four minutes. New World's took seven with four
 cores. `nice` does not reach the builds that the Nix daemon runs, so on a shared
 machine bound them with `NIX_CONFIG`:
 
