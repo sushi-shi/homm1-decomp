@@ -55,8 +55,9 @@ bool FileExists(const char* path);
 
 // Writes a whole file. Where the host allows it, the previous file is
 // replaced only after the new contents are completely written and flushed,
-// so a failed save never destroys the old one.
-bool FileReplace(const char* path, const void* data, i32 count);
+// so a failed save never destroys the old one. When it fails, `created` tells
+// whether the file could at least be created.
+bool FileReplace(const char* path, const void* data, i32 count, bool* created = NULL);
 
 // Writes the host path for a game path into buffer (capacity bytes, always
 // terminated), for the code that hands paths to other libraries. Returns false

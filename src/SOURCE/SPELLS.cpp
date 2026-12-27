@@ -126,13 +126,21 @@ i16 HandleCastSpell(struct tag_message& message) {
             }
             break;
         case MESSAGE_LEFT_BUTTON_DOWN:
-            // The target is remembered from the last pointer move, across
-            // casts and combats; a click without moving cast at a hex that
-            // may since have emptied, and the spell then used a missing
-            // target. It is checked again.
+#if HOMM1_FIX_BUGS
+            // The target dates from the last move of the pointer, which can be
+            // an earlier spell or battle.
             if (gSpellTargetHex != ARMY_HEX_INVALID
                 && !gCombatManager->ValidSpellTarget(gCombatManager->m_selectedSpell, gSpellTargetHex))
                 gSpellTargetHex = ARMY_HEX_INVALID;
+#else
+            // Where a spell needs a stack and the place has emptied since, the
+            // original used a stack from outside the tables.
+            if (gSpellTargetHex != ARMY_HEX_INVALID && !gInTeleportGetDest
+                && gCombatManager->m_selectedSpell != SPELL_FIREBALL
+                && gCombatManager->m_selectedSpell != SPELL_METEOR_SHOWER
+                && gCombatManager->m_hexCells[gSpellTargetHex].m_occupantSide == COMBAT_SIDE_NONE)
+                gSpellTargetHex = ARMY_HEX_INVALID;
+#endif
             if (gSpellTargetHex != ARMY_HEX_INVALID) {
                 if (gInTeleportGetDest)
                     gNextActionGridIndex2 = gSpellTargetHex;

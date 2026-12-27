@@ -1,5 +1,6 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
+    <Homm1FixBugs Condition="'$(Homm1FixBugs)' == ''">0</Homm1FixBugs>
     <OutDir>$(ProjectDir)..\build\vs\$(Configuration)\$(Program)\</OutDir>
     <IntDir>$(ProjectDir)..\build\vs\obj\$(Program)\$(Configuration)\</IntDir>
     <NMakeOutput>$(OutDir)$(TargetName).exe</NMakeOutput>
@@ -8,10 +9,10 @@
     <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
     <BuildCommand>wsl.exe --cd "$(ProjectDir).." --exec bash -lc</BuildCommand>
     <BuildScript>nix develop .#windows -c bash vs/build.sh $(Program) $(Configuration)</BuildScript>
-    <NMakeBuildCommandLine>$(BuildCommand) "$(BuildScript) build"</NMakeBuildCommandLine>
-    <NMakeReBuildCommandLine>$(BuildCommand) "$(BuildScript) rebuild"</NMakeReBuildCommandLine>
+    <NMakeBuildCommandLine>$(BuildCommand) "$(BuildScript) build $(Homm1FixBugs)"</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>$(BuildCommand) "$(BuildScript) rebuild $(Homm1FixBugs)"</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>$(BuildCommand) "$(BuildScript) clean"</NMakeCleanCommandLine>
-    <NMakePreprocessorDefinitions>WIN32;_WINDOWS;HOMM1_PORT=1;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakePreprocessorDefinitions>HOMM1_FIX_BUGS=$(Homm1FixBugs);WIN32;_WINDOWS;HOMM1_PORT=1;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
     <NMakeIncludeSearchPath>$(ProjectDir)..\include;$(ProjectDir)..\.;$(ProjectDir)..\vendor\lzhuf;$(ProjectDir)..\vendor\stb_vorbis;$(ProjectDir)..\build\vs\$(Configuration)\$(Program)\generated\$(Program);$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
     <NMakeForcedIncludes>$(ProjectDir)..\include\PLATFORM\MsvcRuntime.h</NMakeForcedIncludes>
     <AdditionalOptions>/std:c++20 /utf-8 $(AdditionalOptions)</AdditionalOptions>

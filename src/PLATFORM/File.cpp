@@ -153,9 +153,11 @@ i32 FileTell(i32 file) {
     return _lseek(file, 0, SEEK_CUR);
 }
 
-bool FileReplace(const char* path, const void* data, i32 count) {
+bool FileReplace(const char* path, const void* data, i32 count, bool* created) {
     i32 file = FileOpen(path, FILE_OPEN_WRITE);
     bool ok;
+    if (created != NULL)
+        *created = file != FILE_INVALID;
     if (file == FILE_INVALID)
         return false;
     ok = FileWriteExact(file, data, count);
@@ -352,12 +354,13 @@ int HostOpen(const std::string& path, int flags) {
 
 // Readers keep reading the old file until the new one, complete and flushed,
 // takes its name in one step.
-bool HostReplace(const std::string& path, const void* data, i32 count) {
+bool HostReplace(const std::string& path, const void* data, i32 count, bool& created) {
     std::wstring target = Wide(path);
     std::wstring temporary = target + L".partial";
     HANDLE file = CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
                               FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE)
+    created = file != INVALID_HANDLE_VALUE;
+    if (!created)
         return false;
     DWORD written = 0;
     bool ok = count >= 0
@@ -429,10 +432,11 @@ int HostOpen(const std::string& path, int flags) {
 
 // Readers keep reading the old file until the new one, complete and flushed,
 // takes its name in one step.
-bool HostReplace(const std::string& path, const void* data, i32 count) {
+bool HostReplace(const std::string& path, const void* data, i32 count, bool& created) {
     std::string temporary = path + ".partial";
     int file = open(temporary.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-    if (file < 0)
+    created = file >= 0;
+    if (!created)
         return false;
     bool ok = FileWriteExact(file, data, count) && fsync(file) == 0;
     ok = close(file) == 0 && ok;
@@ -616,11 +620,13 @@ i32 FileTell(i32 file) {
     return FileSeek(file, 0, FILE_SEEK_CUR);
 }
 
-bool FileReplace(const char* path, const void* data, i32 count) {
+bool FileReplace(const char* path, const void* data, i32 count, bool* created) {
     std::string resolved;
-    if (!Resolve(path, FILE_OPEN_WRITE, resolved))
-        return false;
-    return HostReplace(resolved, data, count);
+    bool hostCreated = false;
+    bool ok = Resolve(path, FILE_OPEN_WRITE, resolved) && HostReplace(resolved, data, count, hostCreated);
+    if (created != NULL)
+        *created = hostCreated;
+    return ok;
 }
 
 i32 FileFindFirst(const char* pattern, FileFindData* data) {

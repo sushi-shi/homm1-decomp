@@ -784,16 +784,18 @@ i16 townManager::Main(struct tag_message& message) {
                                 && gAdvManager->GetCell(m_town->m_x - 1, m_town->m_y + 1)
                                            ->m_triggerType
                                        == MAP_OBJECT_TRIGGER(MAP_OBJECT_NONE)
-                                // The selected hero's own cell holds no hero
-                                // while it is the cursor; the original
-                                // compared the cursor's view position with the
-                                // dock's map position, so a boat could be
-                                // built under the hero (the Tournament
-                                // Edition's TE-FIX-2 uses the cursor flag).
+#if HOMM1_FIX_BUGS
+                                // The selected hero is a flag on the cell, not its object.
                                 && !(
                                     gAdvManager->GetCell(m_town->m_x - 1, m_town->m_y + 1)->m_flags
                                     & MAP_CELL_HERO_CURSOR
-                                )) {
+                                )
+#else
+                                // This compares a place in the view with a place on the map.
+                                && gAdvManager->m_cursorMapX != m_town->m_x - 1
+                                && gAdvManager->m_cursorMapY != m_town->m_y + 1
+#endif
+                            ) {
                                 m_buildingWindow = new heroWindow(0xb1, 0x14, "shipwind.bin");
                                 if (m_buildingWindow == NULL)
                                     MemError();

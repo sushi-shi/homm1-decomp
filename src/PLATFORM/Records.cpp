@@ -97,8 +97,8 @@ const u8* RecordWriter::Data() const {
     return m_bytes.empty() ? NULL : &m_bytes[0];
 }
 
-bool RecordWriter::SaveFile(const char* path) const {
-    return FileReplace(path, Data(), Size());
+bool RecordWriter::SaveFile(const char* path, bool* created) const {
+    return FileReplace(path, Data(), Size(), created);
 }
 
 RecordReader::RecordReader() : m_data(NULL), m_size(0), m_offset(0), m_ok(true) {}

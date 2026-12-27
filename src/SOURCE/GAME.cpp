@@ -403,16 +403,21 @@ i16 game::SaveGame(char* filename, b8 generateName) {
             strcpy(gGame->m_saveName, filename);
     }
     WriteSaveRecord(outFile);
-    if (!outFile.SaveFile(savePath)) {
-        // The original ended the program when the file could not be created
-        // and ignored failed writes (a full disk left a cut-off save). The
-        // game now reports it and goes on; the previous save is kept. The
-        // network transfer file is still fatal: the other players wait on it.
+    bool created;
+    if (!outFile.SaveFile(savePath, &created)) {
+        // Other players wait for the network file, so without it the game ends.
         if (!stricmp(genName, "REMOTE.GAM"))
             FileError(savePath);
+#if HOMM1_FIX_BUGS
         sprintf(gText, localization::Tr("file.open.failed"), savePath);
         NormalDialog(gText, NORMAL_DIALOG_TYPE_OK);
         return 0;
+#else
+        // The original ended when it could not create the file, and did not
+        // notice when it could not write all of it.
+        if (!created)
+            FileError(savePath);
+#endif
     }
     return 1;
 }
@@ -1146,12 +1151,9 @@ void game::NewMap(char* mapName) {
     ProcessRandomObjects(true);
     ProcessRandomObjects(false);
     RandomizeEvents();
-    // The heroes the map places are not free for the starting heroes and
-    // taverns drawn below; the original drew among them, and a hero drawn
-    // for a player or a tavern that the map also places was given twice
-    // (to the map's owner and to the player, or offered in a tavern), which
-    // left one of its hero cells behind with the wrong or no owner. They are
-    // marked as the map's owner would mark them in ProcessOnMapHeroes.
+#if HOMM1_FIX_BUGS
+    // Take the heroes that stand on the map out of the draws for starting
+    // heroes and taverns below. ProcessOnMapHeroes gives them these owners.
     if (!m_noMapHeroes) {
         for (i = 0; i < MAP_CELL_GRID_SIZE; i++) {
             for (j = 0; j < MAP_CELL_GRID_SIZE; j++) {
@@ -1164,6 +1166,7 @@ void game::NewMap(char* mapName) {
             }
         }
     }
+#endif
     m_deadPlayerCount = 0;
     for (i = m_playerCount; i < GAME_PLAYER_COUNT; i++)
         m_playerDead[i] = true;
@@ -1871,13 +1874,16 @@ void game::ClaimMine(i8 mineId, i8 player) {
             flagY -= 1;
             break;
     }
-    // The flag goes on a cell above or left of the site. For a site on the
-    // map's top rows or left columns the original wrote it outside the grid
-    // (onto the bottom cell of the column to the left, or before the grid);
-    // such a site shows no flag.
+#if HOMM1_FIX_BUGS
+    // Above the map there is no place for the flag. The cell before the top of
+    // a column is the bottom of the column to its left.
     if (flagX < 0 || flagY < 0)
         return;
-    cellPtr = &m_map[flagX][flagY];
+#endif
+    // Before the first column the original wrote into the players' records.
+    if (flagX * MAP_CELL_GRID_SIZE + flagY < 0)
+        return;
+    cellPtr = &m_map[0][0] + flagX * MAP_CELL_GRID_SIZE + flagY;
     if (player == GAME_PLAYER_NONE) {
         cellPtr->m_flags ^= MAP_CELL_OVERLAY_EXTRA;
     } else {
@@ -4254,7 +4260,7 @@ b32 game::TransmitSaveGame(i32 remotePlayer, b32 playerExited) {
     sprintf(curPathname, "%s%s", gDataPath, "REMOTE.GAM");
     dataSize = FileSize(curPathname);
     if (REMOTE_SAVE_ENCODED())
-        // Room for a stream larger than its input.
+        // A packed save can be longer than the save.
         mainOutData = static_cast<char*>(malloc(dataSize * 2 + REMOTE_SAVE_BUFFER_EXTRA));
     dataObj = static_cast<char*>(malloc(dataSize));
     mainFile = FileOpen(curPathname, FILE_OPEN_READ);
@@ -4267,11 +4273,14 @@ b32 game::TransmitSaveGame(i32 remotePlayer, b32 playerExited) {
         FileRead(mainFile, dataObj, dataSize);
         FileClose(mainFile);
         RemoteTraceSave("send", dataObj, dataSize);
-        // EncodeData returns the size of its code, which follows the stream's
-        // four-byte decoded size: the original sent that many bytes and so
-        // never the stream's last four.
         if (REMOTE_SAVE_ENCODED())
+#if HOMM1_FIX_BUGS
+            // EncodeData does not count the four bytes with the unpacked size
+            // in front, so without them the last four bytes stay behind.
             dataSize = EncodeData(mainOutData, dataObj, dataSize) + REMOTE_SAVE_DECODED_SIZE_BYTES;
+#else
+            dataSize = EncodeData(mainOutData, dataObj, dataSize);
+#endif
         else
             mainOutData = dataObj;
 

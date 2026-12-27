@@ -481,12 +481,11 @@ b32 PlaceOverlay(overlayType* type, i16 x, i16 y) {
             row = piece / OVERLAY_FOOTPRINT_COLUMNS;
             col = piece - row * OVERLAY_FOOTPRINT_COLUMNS;
         }
-        // CanPlaceOverlay checks only the cells the object stands on; its
-        // other pieces (shadows) can fall outside the map at its edges. The
-        // original wrote them there: past the last column into the object
-        // id table, above the top row onto the previous column's bottom cell.
-        if (x + col < 0 || x + col > MAP_CELL_GRID_SIZE - 1 || y - row < 0
-            || y - row > MAP_CELL_GRID_SIZE - 1)
+        // CanPlaceOverlay has checked the cells an object covers. The pieces it
+        // does not have can lie outside the map; the original formed the
+        // addresses of their cells too, and did not use them.
+        if (x + col < 0 || x + col >= MAP_CELL_GRID_SIZE || y - row < 0
+            || y - row >= MAP_CELL_GRID_SIZE)
             continue;
         dest = &gEditManager->m_map.cells[x + col][y - row];
         placedIds = &gEditManager->m_map.cellPairs[x + col][y - row];

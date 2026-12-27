@@ -9,6 +9,7 @@ project(homm1 C CXX)
 include(CTest)
 
 set(HOMM1_LOCALE "ru" CACHE STRING "Language compiled into the program (locales/<LANG>.json)")
+option(HOMM1_FIX_BUGS "Fix the bugs of the original in docs/optional-fixes.md" OFF)
 option(HOMM1_SANITIZERS "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(HOMM1_SANITIZERS_RECOVER "Report undefined behaviour and continue (for surveys)" OFF)
 option(HOMM1_WARNINGS_AS_ERRORS "Treat warnings in port and platform code as errors" ON)
@@ -119,6 +120,8 @@ set(HOMM1_CODEPAGE ${CMAKE_MATCH_1})
 # The original compiler's semantics the game relies on: plain char is signed,
 # signed arithmetic wraps, and no type-based alias analysis.
 set(HOMM1_SEMANTICS -fsigned-char -fwrapv -fno-strict-aliasing)
+# The game, the editor and their tests share one setting.
+add_compile_definitions(HOMM1_FIX_BUGS=$<BOOL:${HOMM1_FIX_BUGS}>)
 set(HOMM1_SANITIZE_FLAGS)
 if(HOMM1_FUZZERS)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
