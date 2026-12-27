@@ -12,10 +12,10 @@ C++ + VA claims -> VC4 objects + retail model -> PDB/Vostok delinking
 ```sh
 nix develop .#build
 homm1 walls inventory --todo --limit 10
-homm1 walls priors 0x0044f640
+homm1 walls priors 0x0046b6aa
 homm1 match BASE/MOUSEMGR
-homm1 walls diagnose 0x0044f640
-homm1 sema disasm 0x0004f640
+homm1 walls diagnose 0x0046b6aa
+homm1 sema disasm 0x0006b6aa
 homm1 verify status
 homm1 build
 homm1 build verify
