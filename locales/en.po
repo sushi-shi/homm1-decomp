@@ -1046,7 +1046,7 @@ msgstr "The game you have chosen only has slots for %d human(s).  You need one w
 msgid "file.load.label"
 msgstr "File to Load:"
 
-#: src/EDITOR/EDITOR.cpp src/SOURCE/KB.cpp
+#: src/EDITOR/EDITOR.cpp src/SOURCE/GAME.cpp src/SOURCE/KB.cpp
 #, c-format
 msgid "file.open.failed"
 msgstr "Error opening file %s!"

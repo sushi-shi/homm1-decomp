@@ -1046,7 +1046,7 @@ msgstr "Выбранная вами игра позволяет играть т�
 msgid "file.load.label"
 msgstr "Загрузить:"
 
-#: src/EDITOR/EDITOR.cpp src/SOURCE/KB.cpp
+#: src/EDITOR/EDITOR.cpp src/SOURCE/GAME.cpp src/SOURCE/KB.cpp
 #, c-format
 msgid "file.open.failed"
 msgstr "Ошибка открытия файла %s!"
