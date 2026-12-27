@@ -1,8 +1,8 @@
-# Heroes of Might and Magic: `source-te`
+# Heroes of Might and Magic: `engine-te`
 
 This branch is the Tournament Edition (TE 1.05 f3) of the 2003 Buka Heroes of
 Might and Magic and its scenario editor, as ordinary source changes. It is built
-from `source-buka-2003` and compiles the Windows programs with the original
+on `engine-buka-2003` and compiles the Windows programs with the original
 Visual C++ 6.0 SP5 toolchain under Wine.
 
 ## Build, run and test
@@ -16,7 +16,7 @@ nix run .#editor -- --window    # the editor, in a 640x480 Wine desktop
 python3 catalog.py check        # every language's catalog
 ```
 
-There is no test suite here: the port branches carry the tests.
+There is no test suite here: `new-world` and `new-world-te` carry the tests.
 
 ## Layout
 
@@ -33,15 +33,17 @@ There is no test suite here: the port branches carry the tests.
 - `nix run .#play -- --dry-run` prints the runner's steps and changes nothing.
 - `--window` keeps the game in a 640x480 Wine desktop instead of full screen.
 - `--state DIR` moves the game copy and Wine prefix (default `homm1-buka`).
-- `HOMM1_INPUT_REPLAY` and the other hooks are on `port` and `port-te`.
+- `HOMM1_INPUT_REPLAY` and the other hooks are on `new-world` and `new-world-te`.
 
 ## Branch rules
 
-- `port` and the edition sources (`source-buka-2003`, `source-win95-1.0`) stay
-  faithful to retail behaviour.
-- `source-te` and `port-te` fix bugs as normal code.
-- Windows builds stay fully static on the port branches; these programs need
-  the original's Smacker, Miles and Audiere DLLs, as retail did.
+- `engine-buka-2003` and `new-world` keep the original's behaviour. This branch
+  and `new-world-te` fix bugs as normal code.
+- Make a change to the edition here first, then apply it on `new-world-te`.
+- These programs need the original's Smacker, Miles and Audiere DLLs, as the
+  original did.
+- `homm1 ripple merge te` on `decomp-buka-2003` merges `engine-buka-2003` into
+  this branch and builds it ([guide](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/tooling/ripple.md)).
 - Merge only changes that add no new complexity.
 - Don't commit game data or retail binaries.
 
