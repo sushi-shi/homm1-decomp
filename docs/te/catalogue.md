@@ -4,7 +4,7 @@ This catalogue records every difference between the community edition
 "Heroes of Might and Magic TE" (HeroesWorld TE, version TE 1.04, build
 2025-01-15, packages `H1TE250115EN.zip` and `H1TE250115RU.zip`) and the retail
 Buka 2003 `HEROES.EXE` this tree reconstructs. It is the input for a future
-`source-te` branch that expresses the edition as readable source changes on
+`engine-te` branch that expresses the edition as readable source changes on
 top of the clean generated source. Nothing here changes game source.
 
 The mod's binaries are never committed. Addresses are virtual addresses in
@@ -140,7 +140,7 @@ run time (section 4).
 
 Each entry gives the TE id, VA range(s), the reconstructed function (unit),
 original behaviour from our matched source, TE behaviour, class, and the
-proposed `source-te` expression. `changes.tsv` carries the same rows.
+proposed `engine-te` expression. `changes.tsv` carries the same rows.
 
 #### Combat
 
@@ -150,14 +150,14 @@ retaliates, runs `if (targetPtr->m_creatureType == CREATURE_GHOST)
 targetPtr->m_quantity += m_ghostKills[...]`; the nested `targetPtr->DoAttack(1)`
 already applied the same addition for the retaliating ghost, so retaliating
 ghosts grew by twice their kills. TE deletes the outer block (and reuses the
-space as the loader cave). *source-te:* delete the outer block in
+space as the loader cave). *engine-te:* delete the outer block in
 `army::DoAttack`. *Risk:* changes combat outcome; network peers must run the
 same build.
 
 **X11 — Bad luck as likely as good luck (balance/bug fix).**
 `army::CheckLuck` (SOURCE/ARMY) `0x417066`: `jge` → `jg`, i.e.
 `SRandom(1,12) < -luck` becomes `<= -luck`, matching the good-luck test
-`SRandom(1,12) <= luck`. *source-te:* change the comparison. *Risk:* combat
+`SRandom(1,12) <= luck`. *engine-te:* change the comparison. *Risk:* combat
 RNG outcome; multiplayer must match.
 
 **X12 — Quick-combat losses: no 1-in-101 survival and a guaranteed survivor
@@ -166,14 +166,14 @@ RNG outcome; multiplayer must match.
 killChance` (a 100 % kill chance no longer spares 1 in 101 creatures); the
 first stack keeps one creature when wiped regardless of
 `damagePercent < 0.999` (the later `damagePercent >= 1.0` wipe still applies).
-*source-te:* edit `DamageGroup`. *Risk:* AI-vs-AI and auto-resolved results.
+*engine-te:* edit `DamageGroup`. *Risk:* AI-vs-AI and auto-resolved results.
 
 **X13 — Survivors written back by stack position (bug fix).**
 `combatManager::UpdateArmyGroup` (SOURCE/CMBTMGR) `0x419730–0x419807`.
 Retail maps each combat stack to the *first* army slot holding the same
 creature type, so an army with two stacks of one creature wrote both results
 to the first slot and left the second unchanged (losses vanish or duplicate).
-TE walks combat stacks and non-empty slots in lockstep. *source-te:* rewrite
+TE walks combat stacks and non-empty slots in lockstep. *engine-te:* rewrite
 the loop with two indices. *Risk:* none for saves; outcome differs only for
 duplicate-type armies.
 
@@ -183,13 +183,13 @@ monster total stored in the map cell (`m_battlefieldCell->m_objectMetadata`,
 a signed byte) is clamped to `0x7f` instead of wrapping. The `0x4195d4–0x4195f1`
 run in the same function is a re-encoding of the `UpdateArmyGroup(ii)` loop
 (`movsx` for `mov cl`, `inc` for `add 1`) with no behavioural change.
-*source-te:* clamp before the store. *Risk:* none.
+*engine-te:* clamp before the store. *Risk:* none.
 
 **X15 — Experience never negative per stack (bug fix).**
 `combatManager::ExperienceValueOfStack` `0x41c770` → cave `0x44487a`: a
 stack's `(m_initialQuantity - m_quantity) * hitPoints` is added only when
 positive, so stacks that grew (ghosts, resurrection) no longer subtract
-experience. *source-te:* `if (lost > 0) num += …`.
+experience. *engine-te:* `if (lost > 0) num += …`.
 
 **X16 — Damage forecast in the combat status bar (UI).**
 `combatManager::CombatMessage(i16)` (SOURCE/DRAWING) `0x4238f7–0x423947`,
@@ -204,19 +204,19 @@ for a shooter in melee; rounded and clamped to 1..32000 by the helper at
 `0x439c8f`; min=max under bless (damage mode 1) or curse (mode 3). The shot
 count is no longer shown. EN text and an alternative format come from the
 text plugins, whose `[BATTLE_STATUS_BAR_MESSAGE] Format` selects TE-style
-(0, default), Classic+ (1) or Classic (2) messages (section 4). *source-te:* new `combatManager::EstimateDamage`
+(0, default), Classic+ (1) or Classic (2) messages (section 4). *engine-te:* new `combatManager::EstimateDamage`
 reusing the real damage formula, plus a `[BATTLE_STATUS_BAR_MESSAGE]`-style
 option; strings into localization. *Risk:* UI only.
 
 **X17 — AI spell damage evaluation ignores off-board hexes (bug fix).**
 `combatManager::EffectSpellDamage` (SOURCE/SPELLAI) `0x459b1e–0x459b46`: adds
 `hex >= 0` before indexing `m_hexCells[hex]`
-(`GetAdjacentCellIndexNoArmy` returns −1 at the board edge). *source-te:*
+(`GetAdjacentCellIndexNoArmy` returns −1 at the board edge). *engine-te:*
 guard in the loop.
 
 **X18 — Resurrect animation (UI).** `.data` `0x49360e`: `gCombatFxNames[4]`
 (`COMBAT_EFFECT_RESURRECT`) `"magic01.icn"` → `"magic05.icn"`.
-*source-te:* edit the initializer in SOURCE/KB.
+*engine-te:* edit the initializer in SOURCE/KB.
 
 #### Morale, luck and artifacts
 
@@ -229,7 +229,7 @@ listing it; `game::ShowLuckInfo` `0x440b4d` → cave `0x44477e` lists it.
 Data: `gMoraleInfoText[12]` `0x49c894` "-2" → "-3" (the same text is reused in
 the luck list) and the artifact description `0x493da0` "…сильно уменьшает
 мораль" → "…удачу". **Runtime:** `TE.dll` replaces `GetMorale` wholesale
-(adding `m_cowardice`), consistent with this removal. *source-te:* move the check from `GetMorale` to
+(adding `m_cowardice`), consistent with this removal. *engine-te:* move the check from `GetMorale` to
 `GetLuck`, the text line from `ShowMoraleInfo` to `ShowLuckInfo`, update
 texts. *Risk:* balance; multiplayer must match.
 
@@ -237,7 +237,7 @@ texts. *Risk:* balance; multiplayer must match.
 `advManager::GiveArtifact` (SOURCE/EVENTS) `0x426eda–0x426ef9`:
 `gpGame->m_artifactHolders[artifact] = heroId` only when `artifact <= 36`
 (the array has 0x25 entries; `ARTIFACT_MAGIC_BOOK` = 37 wrote into
-`m_boats[0]`). *source-te:* bounds check.
+`m_boats[0]`). *engine-te:* bounds check.
 
 **X22 — Deterministic random artifacts per map cell (balance / anti
 save-scum).** `advManager::GiveRandomArtifact` `0x426f25–0x426f64` →
@@ -251,7 +251,7 @@ advManager+0x9f map base) / sizeof(mapCell)` and `seed[i]` the low byte of
 `m_heroRecs[i].m_randomSeed`. `GetRandomArtifactId` is still called (its
 result discarded) so the RNG stream is unchanged. Consequences: reloading
 does not reroll; the "no artifact left → 1000 gold" fallback is gone and an
-artifact already owned can be granted again. *source-te:* new
+artifact already owned can be granted again. *engine-te:* new
 `game::CellRandomArtifactId(mapCell*)` and an extra `cell` parameter on
 `GiveRandomArtifact`. *Risk:* deterministic per save; peers stay in sync as
 long as all run TE.
@@ -259,7 +259,7 @@ long as all run TE.
 **X23 — Experience gain ignores non-positive amounts (robustness).**
 `advManager::GiveExperience` `0x426f91–0x426fd4`: the add is skipped when
 `experience <= 0` and both `H1_ASSERT`s (EVENTS.CPP lines 1093/1094) are
-removed. *source-te:* early-out instead of assert.
+removed. *engine-te:* early-out instead of assert.
 
 #### Heroes and movement
 
@@ -280,14 +280,14 @@ byte of `hero::m_name` (offset `0x12`, normally the terminator of a
   2/1/1/1, Sorceress 0/0/2/3, Warlock 0/0/3/2), morale and luck 0, all
   artifact slots empty except a spell book for Sorceress/Warlock, all spells
   and charges cleared.
-*source-te:* name the byte (e.g. an accessor over `m_name[16]`, keeping the
+*engine-te:* name the byte (e.g. an accessor over `m_name[16]`, keeping the
 0xb6-byte record), add the reset to `Deallocate`, the test to `CalcMobility`,
 clears to `PerDay`/`RandomizeHeroPool`. **Runtime:** with the shipped
 plugins this flag half is inert — `TE.dll` NOPs the flag store
 (`0x442254`, 9 bytes) and the `CalcMobility` test (`0x442266`, 18 bytes) and
 implements its own retreat/surrender state in `hero+0x34` (section 4, the
 `SoftRetreatSurrender` option); the reset half stays active and `TE.dll`
-extends it to clear `m_cowardice` and `gbCombatSurrender`. On `source-te`
+extends it to clear `m_cowardice` and `gbCombatSurrender`. On `engine-te`
 implement only the `TE.dll` design and the reset. *Risk:* the flag is saved inside the
 hero record — retail reading a TE save sees an unterminated 16-character
 name only for 16-character names (none in the stock roster); rules differ
@@ -295,7 +295,7 @@ from retail, so multiplayer peers must match.
 
 **X25 — Starting heroes begin with 0 experience (balance).**
 `game::RandomizeHeroPool` `0x4354ba–0x4354bc`: `Random(0,50) + 40` becomes
-`0` (the `Random` call is kept for RNG parity). *source-te:* constant change.
+`0` (the `Random` call is kept for RNG parity). *engine-te:* constant change.
 
 **X26 — Hero screen no longer recomputes movement (behaviour change, side
 effect).** `hero::HeroView` `0x439c7d–0x439cd7`: after the dialog TE returns
@@ -304,20 +304,20 @@ effect).** `hero::HeroView` `0x439c7d–0x439cd7`: after the dialog TE returns
 only reader, `NormalDialog`, then centres adventure-map dialogs instead of
 placing them at the map-side position). Return value is ignored by all five
 callers. The freed bytes host the rounding helper of X16.
-*source-te:* if kept, express as an explicit option; the `gHeroWindShowing`
+*engine-te:* if kept, express as an explicit option; the `gHeroWindShowing`
 leak looks accidental — recommend keeping the reset. *Risk:* movement-point
 recalculation timing differs from retail (artifact swaps mid-turn).
 
 **X27 — Map-placed heroes start with correct movement (bug fix).**
 `game::ProcessOnMapHeroes` `0x436bab–0x436bb8` → cave `0x4448d9`: after
 granting the hero's pre-placed artifacts, `m_mobility` and
-`m_remainingMobility` are set from `CalcMobility()`. *source-te:* two lines in
+`m_remainingMobility` are set from `CalcMobility()`. *engine-te:* two lines in
 `ProcessOnMapHeroes`.
 
 **X28 — Dimension Door outside the map (bug fix).**
 `advManager::DimensionDoor` `0x40f969–0x40f970` → cave `0x4447ad`: target x/y
 outside 0..71 now takes the "failed" path instead of `GetCell` out of bounds.
-*source-te:* bounds check.
+*engine-te:* bounds check.
 
 **X29 — Hero quick view shows movement (UI).**
 `advManager::HeroQuickView` `0x4097c9`, `0x4097d6`, `0x4097e6` → cave
@@ -325,7 +325,7 @@ outside 0..71 now takes the "failed" path instead of `GetCell` out of bounds.
 `"%s: %d (%d)"` with `m_remainingMobility` and `m_mobility`, for own and
 enemy heroes alike in the static patch; at run time `TE.dll` hooks the cave
 (`0x43d07d`) and prints only the name for foreign heroes unless
-`ShowEnemyMobility=1` (default 0). *source-te:* format change behind the option.
+`ShowEnemyMobility=1` (default 0). *engine-te:* format change behind the option.
 
 #### Adventure map and economy
 
@@ -335,14 +335,14 @@ hero with `GetNewHeroId` without reserving him, so the same hero can appear
 in two taverns. TE marks each drawn hero `HERO_AVAILABILITY_RETREATED` (0x40,
 "reserved"), then frees the two heroes of the previous week once both slots
 are redrawn; slots of dead players are released immediately (`m_playerDead`).
-Frame grows by 8 bytes for the saved ids. *source-te:* rewrite the tavern
+Frame grows by 8 bytes for the saved ids. *engine-te:* rewrite the tavern
 loop. *Risk:* availability values are saved; old saves load fine.
 
 **X31 — Remaining hit points in combat creature view (UI).**
 `game::ViewArmy` (SOURCE/GAME) `0x431bf3–0x431c0b` → cave `0x43cff1`: while
 `gInCombat`, the "Hit Points" line reads `"\n%s%d (%d)"` with the remaining
 hit points of the top creature (`m_stats.hitPoints − m_hitPointsLost`).
-*source-te:* extra `sprintf` branch. *Risk:* dereferences the army pointer
+*engine-te:* extra `sprintf` branch. *Risk:* dereferences the army pointer
 whenever `gInCombat` is set.
 
 **X32 — Obelisk puzzle completes for any obelisk count (bug fix).**
@@ -350,13 +350,13 @@ whenever `gInCombat` is set.
 per visit become `48 / m_obeliskCount` plus one extra for the first
 `48 % m_obeliskCount` obelisks visited by the player (counted from
 `m_obeliskVisitors`), so visiting all obelisks reveals all 48 pieces.
-*source-te:* new helper counting visited obelisks.
+*engine-te:* new helper counting visited obelisks.
 
 **X33 — Ultimate-artifact hint chance as unsigned (bug fix).**
 `ComputeUALoc` `0x42bb87`, `philAI::DoAI` `0x448c9b`, `0x449013`,
 `philAI::ValueOfEventAtPosition` `0x450a5e`, `0x450a8e`:
 `playerData::m_ultimateArtifactHintChance` (offset `0x52`) is read with
-`movzx`; values above 127 % no longer turn negative. *source-te:* make the
+`movzx`; values above 127 % no longer turn negative. *engine-te:* make the
 field `u8`. *Risk:* none (same byte in saves).
 
 **X34 — Shipwreck reads its own cell (bug fix).**
@@ -364,7 +364,7 @@ field `u8`. *Risk:* none (same byte in saves).
 `GetCell(x - normalDirTable[dir].x, y - normalDirTable[dir].y)` (the tile the
 hero came from) to `GhostEvent`, which reads the guard size from that cell's
 metadata; TE passes `GetCell(x, y)`. With X22 the artifact also keys on the
-shipwreck cell. *source-te:* argument change.
+shipwreck cell. *engine-te:* argument change.
 
 #### AI
 
@@ -375,7 +375,7 @@ shipwreck cell. *source-te:* argument change.
 `>= 1.0` at both `TransferArtifacts` sites; the shared constant also makes
 `QuickCombat`'s `attackerDamage >= 0.99` and `philAI::FightEvent`'s
 `dmg < 0.99` compare against 1.0. `TE.dll` additionally fixes the defender-wins branch of
-`QuickCombat` (section 4). *source-te:* edit `QuickCombat`/`FightEvent`
+`QuickCombat` (section 4). *engine-te:* edit `QuickCombat`/`FightEvent`
 literals. *Risk:* AI-vs-AI outcomes; artifacts now transfer only on total
 destruction.
 
@@ -383,7 +383,7 @@ destruction.
 `philAI::FightValueOfStack` `0x44d0ed–0x44d151` → helper `0x444852`: the
 morale and luck scalings `worth * (m + 48) / 48`, `(m + 24) / 24`,
 `(l + 16) / 16` are computed as `worth * (1 + m / d)` in floating point.
-*source-te:* float arithmetic in those three statements.
+*engine-te:* float arithmetic in those three statements.
 
 #### Platform and presentation
 
@@ -391,24 +391,24 @@ morale and luck scalings `worth * (m + 48) / 48`, `(m + 24) / 24`,
 (4 bytes) → cave `0x416bed`: save flags/registers, `LoadLibraryA
 ("Loader_EN.dll")` (RU: `Loader_RU.dll`), `ExitProcess(-1)` on failure,
 restore, re-run the overwritten prologue and continue at `0x479a3d`.
-*source-te:* out of scope as a byte patch; if plugins are kept, an explicit
+*engine-te:* out of scope as a byte patch; if plugins are kept, an explicit
 loader call in `WinMain` behind an option.
 
 **X02 — No CD check (platform).** `EarlySetup` (SOURCE/KB)
 `0x43cfcf–0x43d0c3`: the static re-entry guard, the `InterpretCommandLine`
 early return, `SetupCDDrive()` and its four fatal message boxes are removed;
 `InitVars()` always runs. Also drops the `HEROES.AGG` presence/`_chdir`
-check. *source-te:* option in `EarlySetup`. *Risk:* none.
+check. *engine-te:* option in `EarlySetup`. *Risk:* none.
 
 **X03 — Assertions disabled (robustness).** `ProcessAssert` (SOURCE/kbwin)
-`0x444b59` is a bare `ret` (22 callers). *source-te:* compile `H1_ASSERT`
+`0x444b59` is a bare `ret` (22 callers). *engine-te:* compile `H1_ASSERT`
 out in the TE configuration.
 
 **X04 — Idle CPU (platform).** `Process1WindowsMessage` `0x44377c–0x4437c1`:
 `Sleep(0)` before every `PeekMessage` pass, `GetTickCount` instead of
 `KBTickCount`, `GetMessage` throttle 150 → 127 ms. **Runtime:**
 `CPUPatchAdv.dll` turns it into `Sleep(1)` and sets `timeBeginPeriod(1)`.
-*source-te:* source edit with `Sleep(1)` and the timer period.
+*engine-te:* source edit with `Sleep(1)` and the timer period.
 
 **X05 — Windowed defaults (platform).** `SetGameDefaults` `0x443eed`,
 `0x443f1f`: default `fullScreen` 1 → 0; `ReadPrefs` `0x4441e7–0x444204`,
@@ -419,13 +419,13 @@ registry key (`ReadPrefs`, `WritePrefs`, dead `SetupCDDrive` copies at
 `SOFTWARE\Buka\3DO\Heroes of Might and Magic\HeroesWorld TE`. Full-screen and
 scaling belong to the renderer wrapper. **Runtime:** `fsfix.dll` writes the
 retail bytes back at `0x44427d` (30 bytes), so `HMM1 GameFullScreen` is read
-again; the forced `showMenu` and the default stay. *source-te:* options; key name as a
+again; the forced `showMenu` and the default stay. *engine-te:* options; key name as a
 build constant. *Risk:* a separate registry key keeps TE and retail
 preferences apart.
 
 **X06 — Videos disabled (platform).** `PlaySmacker` (SOURCE/SMACKMGR)
 `0x458d56`: the `SmackMain()` call is `nop`ped (the shipped but disabled
-`ReturnSMKVideos` plugin restores it). *source-te:* option.
+`ReturnSMKVideos` plugin restores it). *engine-te:* option.
 
 **X07 — Colour cursors from resources (UI/platform).**
 `mouseManager::SetPointer` (BASE/MOUSEMGR) `0x46b98f–0x46bf4b`: retail builds
@@ -437,7 +437,7 @@ each cursor at first use from the AGG bitmaps (`advmice`/`spelmice`/
 **Runtime:** the enabled `ReturnBWCursors.dll` writes the exact retail
 1,469 bytes back, so the shipped configuration uses retail cursors; the
 75 resource cursors are only used when that plugin is removed.
-*source-te:* keep runtime synthesis; ship cursor resources only behind an
+*engine-te:* keep runtime synthesis; ship cursor resources only behind an
 option, or generate them at build time from the AGG.
 
 ## 3. Data, `.rdata` and `.rsrc` changes
@@ -481,7 +481,7 @@ RU executables):
 | R01 | `MENU` ×4, `DIALOG HEROES`, `ICON 1`, `GROUP_ICON 109`, language 1033 | Menus are the original English NWC menus (File/New Game/…, Control Panel, Adventure, Display, Help) with the same command ids; the RU build therefore also shows English Win32 menus. The about box reads "Heroes of Might and Magic / Tournament Edition 1.05 f3 / with plugins support / Copyright 1995-6, New World Computing" (the version differs from the "TE 1.04" loading banner). Icon bytes are unchanged. |
 | R02 | `CURSOR` ×75 + `GROUP_CURSOR` ×75, ids 20–94, language neutral | 32×32, 8-bpp colour cursors (2,220 bytes each) for X07; id *n* fills `hMouseCursor[n-20]`. |
 
-*source-te:* menus and the about text as per-language resource scripts with
+*engine-te:* menus and the about text as per-language resource scripts with
 one version constant; cursors either generated at build time from the AGG
 mouse bitmaps or omitted (the shipped configuration does not use them).
 
@@ -514,7 +514,7 @@ differences live in this runtime layer.
 
 ### 4.2 Third-party framework and platform components (not edition behaviour)
 
-| File | Identity | Role | source-te recommendation |
+| File | Identity | Role | engine-te recommendation |
 |---|---|---|---|
 | `patcher_x86.dll` + `patcher_x86.ini` (`Logging = 0`) | patcher_x86 4.18.2.0, a hooking library (exports `_GetPatcherX86@0`, `_GetPatcherX86Version@0`) | runtime hook engine for every plugin | out of scope: a source build compiles the changes in |
 | `WING32.dll` | "HoMM I & II - OpenGL wrapper" (HeroesGL 1.7.0, 2022-01-05). It exports the 10 WinG entry points and imports OPENGL32. | Replaces WinG with a GDI/OpenGL renderer that provides windowed and fullscreen modes, scaling filters, a colour pipeline and menus. It loads `mods\*.mod` and owns `config.ini` `[Wrapper]`, `[Colors]` and `[FunktionKeys]`. It contains the `Application` section name plus `RegOpenKeyExA`/`RegQueryValueExA`/`RegSetValueExA`/`RegCreateKeyA` name strings, consistent with redirecting the game's registry preferences into `config.ini` `[Application]` (inferred; the redirect code was not traced). | out of scope (renderer/platform). If kept, it remains a drop-in DLL beside a source build. |
@@ -770,12 +770,12 @@ English art) vs 41 (RU) with 16 shared changes (combat terrain, castle/tent
 icons, fonts) and an added `RCRTHER1.BIN`; EN ships the original English help,
 intro video and high-score tables.
 
-*source-te:* one code base; the language split belongs to the localisation
+*engine-te:* one code base; the language split belongs to the localisation
 layer (string tables, resource scripts, data paths) and to two optional RU
 input features (Ё/ё input, `«»№` in file names). AGG art, help and video are
 media packs outside the tree.
 
-## 6. Recommendations for `source-te`
+## 6. Recommendations for `engine-te`
 
 **Structure.**
 - One TE configuration (build flag) that switches the default behaviour, plus
@@ -811,7 +811,7 @@ become off-by-default options at most.
   `m_heroOwners` value `0x40` used as "reserved for a tavern".
   Retail saves load into TE; TE saves read by retail carry nonzero
   cowardice and possibly unterminated 16-character names. Give these fields
-  names and add a save-format marker on `source-te`.
+  names and add a save-format marker on `engine-te`.
 - Random artifacts become a function of the save (X22): reloading no longer
   rerolls; existing saves get different artifacts than retail would give.
 - Cheat state is not saved.
@@ -820,7 +820,7 @@ become off-by-default options at most.
 tavern draws, artifact choice, retreat/surrender) changes simulation results;
 TE and retail peers desync. TE keeps some RNG call sequences unchanged
 (`RandomizeHeroPool`, `GiveRandomArtifact`, `DamageGroup` draw counts), but
-outcomes still differ. Bump the network protocol version on `source-te`.
+outcomes still differ. Bump the network protocol version on `engine-te`.
 Quickload is already refused in network games.
 
 **Verify before porting.**
@@ -836,7 +836,7 @@ Quickload is already refused in network games.
 - D03 (`.\TRACKS\` byte) and the users of `RCRTHER1.BIN` are unresolved; both
   look inert.
 
-## 7. source-te decisions
+## 7. engine-te decisions
 
 Where the Tournament Edition binary has a bug, an ambiguity or a design that
 does not fit source, this branch implements the intended behaviour:
@@ -933,9 +933,9 @@ which the editor never reads.
 
 Besides the edition's own fixes, this branch fixes the retail gameplay bugs
 that the native port documents and keeps (`docs/port/divergences.md` on
-`port`, "Retail gameplay bugs (kept)"), the defects the native port corrects
+`new-world`, "Retail gameplay bugs (kept)"), the defects the native port corrects
 in its shared units, and the defects a review of the game, the engine and
-the editor found (2026-10-07); plain `port` stays faithful to the original
+the editor found (2026-10-07); plain `new-world` stays faithful to the original
 game. They are not part of the edition's patch, so they are listed in
 `changes.tsv` as `BUG-*` rows (component `source`), outside the counts of
 section 1, each with the reproduction or test it was checked against, or

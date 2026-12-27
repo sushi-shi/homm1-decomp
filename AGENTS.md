@@ -1,8 +1,8 @@
-# Heroes of Might and Magic: `port-te`
+# Heroes of Might and Magic: `new-world-te`
 
 This branch is the Tournament Edition (TE 1.05 f3) of the 2003 Buka Heroes of
-Might and Magic and its editor on the native port. It is built from `port`,
-with the `source-te` changes replayed on it, and takes in `port`'s changes.
+Might and Magic and its editor on the native game. It is built from `new-world`,
+with the `engine-te` changes applied again on it, and merges `new-world`.
 
 ## Build, run and test
 
@@ -38,11 +38,15 @@ HOMM1_GAME=PATH nix run         # heroes-te; .#heroes-te-editor; .#native -- --d
 
 ## Branch rules
 
-- `port` and the edition sources (`source-buka-2003`, `source-win95-1.0`) stay
-  faithful to retail behaviour; `docs/port/divergences.md` lists what must differ.
-- `source-te` and `port-te` fix bugs as normal code.
+- `new-world` and `engine-buka-2003` stay faithful to the original's gameplay;
+  `docs/port/divergences.md` lists what must differ.
+- `engine-te` and `new-world-te` fix bugs as normal code. Make a change to the
+  edition on `engine-te` first, then here.
 - Windows builds stay fully static: each `.exe` imports only Windows' own DLLs.
 - Merge only changes that add no new complexity.
+- `homm1 ripple merge new-world-te` on `decomp-buka-2003` merges `new-world`
+  into this branch and runs its builds
+  ([guide](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/tooling/ripple.md)).
 - Don't commit game data or retail binaries.
 
 ## Documentation

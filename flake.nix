@@ -77,7 +77,7 @@
       # The installable game: `heroes-te` and `heroes-te-editor` on the native
       # programs, with the player's game data laid out in the store when
       # `game` is given (nix/game.nix; README, "Install with a NixOS flake").
-      # On port-te the programs are the Tournament Edition; its launchers,
+      # On new-world-te the programs are the Tournament Edition; its launchers,
       # desktop entries and icons carry `-te`, its saved games live in their
       # own per-user folder (homm1-te) and its settings in their own files
       # (heroes-te-LANG.cfg), so it installs beside the port's game.

@@ -9,7 +9,7 @@
 #            it the launchers import $HOMM1_GAME on their first run.
 #   locale   the language compiled into the programs (locales/<LANG>.json).
 #   editor   whether to install the scenario editor.
-#   edition  "buka", or "te" for the Tournament Edition (port-te): names the
+#   edition  "buka", or "te" for the Tournament Edition (new-world-te): names the
 #            game in its desktop entry and gives its launchers, desktop entries
 #            and icons their own names, so both editions install side by side.
 #

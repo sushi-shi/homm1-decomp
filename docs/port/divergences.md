@@ -112,8 +112,8 @@ commit.
 
 Found while hunting the defects above. They give wrong results without
 memory errors, so the port keeps them, as the Visual C++ build does: plain
-`port` stays faithful to the original game. The Tournament Edition
-(`source-te`, and `port-te` on the native port) fixes them, the rows
+`new-world` stays faithful to the original game. The Tournament Edition
+(`engine-te`, and `new-world-te` on the native game) fixes them, the rows
 marked TE as the edition itself does, the others as the `BUG-*` rows of its
 `docs/te/changes.tsv`, which record each fix and its reproduction; rows it
 keeps as the original game has them say so. The last column names the
@@ -160,7 +160,7 @@ fix.
 
 ## Tournament Edition fixes
 
-The Tournament Edition (`docs/te/catalogue.md` on `source-te`) lists 26 bug
+The Tournament Edition (`docs/te/catalogue.md` on `engine-te`) lists 26 bug
 fixes. Those that remove a crash or undefined behaviour are in the port too,
 as the rows above; the others change play and stay in the edition.
 
@@ -180,15 +180,15 @@ as the rows above; the others change play and stay in the edition.
 | TE-QOL-6 catapult residue | display (no memory error) | No. |
 | TE-RU-1 Russian end sequence | none (same behaviour) | No. |
 
-## The Tournament Edition (port-te)
+## The Tournament Edition (new-world-te)
 
-On `port-te` the game is the Tournament Edition; `docs/te/README.md`
+On `new-world-te` the game is the Tournament Edition; `docs/te/README.md`
 ("The edition on the native port") lists each platform row's native form,
 the save format and protocol through the codecs, and which of the retail
-gameplay bugs above the edition fixes. Host differences of port-te besides
+gameplay bugs above the edition fixes. Host differences of new-world-te besides
 those of the port:
 
-| Area | Edition on Windows | port-te |
+| Area | Edition on Windows | new-world-te |
 | --- | --- | --- |
 | Settings | Registry key `…\HeroesWorld TE\EN` or `\RU`. | `heroes-te-en.cfg` or `heroes-te-ru.cfg` in the settings folder, for both programs. |
 | Idle processor use | `Sleep(1)` per message-pump pass, 1 ms timer period, `GetMessage` every 127 ms. | A 1 ms sleep per pass natively (not in the browser); SDL's 1 ms timer period on Windows; no blocking `GetMessage`. |

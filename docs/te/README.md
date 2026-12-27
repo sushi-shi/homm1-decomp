@@ -1,8 +1,8 @@
-# Tournament Edition on source-te
+# Tournament Edition on engine-te
 
-`source-te` is the Tournament Edition (TE 1.05 f3) of the Buka 2003
-`HEROES.EXE`, expressed as ordinary source edits on top of the generated
-`source-buka-2003` tree. `catalogue.md` describes every change of the
+`engine-te` is the Tournament Edition (TE 1.05 f3) of the Buka 2003
+`HEROES.EXE`, expressed as ordinary source edits on top of
+`engine-buka-2003`. `catalogue.md` describes every change of the
 edition and the decisions this branch took; `changes.tsv` records, per row,
 how it is implemented (`status`, `status_note`).
 
@@ -44,50 +44,47 @@ nix run .#play -- --game /path/to/game-or-cd.iso --state /scratch/te-state --win
 setup. On a headless X server (Xvfb), `xdotool key F5` arrives as Alt+F5;
 send function keys as raw key codes (XTest) instead.
 
-## Resynchronising with a regenerated source-buka-2003
+## Keeping up with the engine branch
 
-`source-buka-2003` is regenerated from `decomp-buka-2003` (`homm1 clean`),
-often with whole-program renames, as a new root commit unrelated to the last.
-Merge it with the export merged last as the merge base, so the merge brings
-in exactly what the regeneration changed:
+`engine-buka-2003` has the generated source and its hand-made improvements. In
+a checkout of `decomp-buka-2003`:
 
 ```sh
-old=$(git log -1 --format=%H --grep='^Generated-By: homm1 clean$' source-te)
-git merge-recursive "$old" -- source-te origin/source-buka-2003
+homm1 ripple merge te
 ```
 
-`git merge-recursive` leaves the result in the working tree; commit it with
-the new export as the second parent.
+This merges the engine's tip in a checkout under `build/ripple/` and stops there
+when files conflict ([guide](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/tooling/ripple.md#merge)).
 
-1. Resolve the conflicts token by token: the export's renames and constants,
+1. Resolve the conflicts token by token: the incoming renames and constants,
    the edition's change. Keep this branch's `README.md` and `AGENTS.md`.
 2. Rename what the edition's own code and `docs/te` still call by an old
-   name: list the identifiers the old export has and the new one lacks, and
+   name: list the identifiers the old engine has and the new one lacks, and
    look for them in the merged tree. The decomp's `config/reviews/naming-*.tsv`
    lists the parameter and local renames scoped to their function; the build
    finds the rest.
-3. `python3 catalog.py check` and `update --check` must pass.
-4. Build both locales.
-5. Smoke-test with `nix run .#play`: main menu, a new game, F5 and F9; and
+3. Commit, and repeat the command. It checks the catalogs and builds both
+   locales.
+4. Smoke-test with `nix run .#play`: main menu, a new game, F5 and F9; and
    the editor (`--editor`) loading a shipped map with the shared settings.
 
-The first exports were carried forward by replaying the TE commits one by
-one onto each new export; since `a5004479` (from `327da239`) the branch
-merges them.
+Until the engine branch existed, this branch (then `source-te`) took each
+regenerated source itself: the first ones by replaying its commits, `a5004479`
+and `69b18ab2` by merges with a hand-picked base.
 
-## The edition on the native port (port-te)
+## The edition on the native port (new-world-te)
 
-`port-te` is the native port (`port`: SDL3, Linux, Windows, the browser,
+`new-world-te` is the native port (`new-world`: SDL3, Linux, Windows, the browser,
 the editor, multiplayer over TCP, the help viewer) with the edition on top:
-the source-te commits replayed one by one, each followed in its own commit
+the engine-te commits replayed one by one, each followed in its own commit
 message by a "Native port:" paragraph naming what the port needed, then the
-port-te commits of its own and merges of `port`. Build, run and test it as
-`port` (`docs/port/README.md`); the game and the editor share the edition's
-behaviour and settings, as on source-te.
+new-world-te commits of its own and merges of `new-world`. Build, run and test it as
+`new-world` (`docs/port/README.md`); the game and the editor share the edition's
+behaviour and settings, as on engine-te.
 
 ### Installing it with the flake
 
-port-te's flake installs the edition the way the port's installs the game
+new-world-te's flake installs the edition the way the port's installs the game
 (README, "Install with a NixOS flake"): `heroes-te` runs the Tournament
 Edition and `heroes-te-editor` its scenario editor. Its saved games, maps and
 high scores live in `~/.local/share/homm1-te/game` and its settings in
@@ -95,7 +92,7 @@ high scores live in `~/.local/share/homm1-te/game` and its settings in
 `homm1` folder and `heroes.cfg`.
 
 ```nix
-inputs.homm1-te.url = "github:sushi-shi/homm1-decomp/port-te";
+inputs.homm1-te.url = "github:sushi-shi/homm1-decomp/new-world-te";
 inputs.homm1-game = {
   url = "path:/path/to/folder-with-the-iso";
   flake = false;
@@ -113,10 +110,10 @@ homm1-te.nixosModules.default
 ```
 
 The port branch's flake declares `programs.homm1` and installs `heroes` and
-`heroes-editor`; port-te's options, launchers, menu entries and icons carry
+`heroes-editor`; new-world-te's options, launchers, menu entries and icons carry
 `-te`, so one system can install both editions.
 Without installing: `HOMM1_GAME=/path/to/heroes.iso nix run
-github:sushi-shi/homm1-decomp/port-te`. The package is
+github:sushi-shi/homm1-decomp/new-world-te`. The package is
 `packages.x86_64-linux.default`, overridable like the port's (`game`,
 `locale`, `editor`; `stateName` is `homm1-te`, `edition` `te`, which gives
 the launchers their `-te` names).
@@ -137,7 +134,7 @@ native counterparts carry the same effect:
 | X06, PL-OFF-2 | Videos only with `PlayVideos` (off). | The same shared `PlaySmacker`. |
 | D04, R01 | Loading banner and About box name the edition. | Same catalog texts; the port's About message box shows them, and the game's window takes the catalog title (`window.gTitle`, `platform::SetWindowTitle`). |
 | TE-OPT-6, D03 | Music from the game folder: `Tracks\NN-AudioTrack NN.ogg`, or `Audio\Track NN.flac` with `LosslessAudio`. | `PORT/BASE/Audio.cpp` looks there first (stb_vorbis decodes the Ogg tracks, dr_flac the FLAC ones, `vendor/dr_flac`), then in the port's CD folder, then plays `SOUND`. The browser page puts a chosen `Track NN.flac` into `Audio`. |
-| X01, RT-* | Plugin loader, wrapper, proxies. | Out of scope, as on source-te. |
+| X01, RT-* | Plugin loader, wrapper, proxies. | Out of scope, as on engine-te. |
 
 ### Save format and protocol
 
@@ -170,15 +167,15 @@ native counterparts carry the same effect:
 - The final campaign battle's ground is chosen with an `if`; GCC types a
   conditional of a literal and a `char*` as `const char*`.
 - Where the port fixes a defect the edition also fixes (TE-FIX-1, TE-FIX-2,
-  X17, X21, X28, TE-FIX-8), port-te keeps the port's form; the edition's
+  X17, X21, X28, TE-FIX-8), new-world-te keeps the port's form; the edition's
   gameplay applies on top (the per-cell skeleton artifact with the port's
   gold fallback, the "(Visited)" text with the port's bounded object
   names, the edition's weekly tavern draw).
 
-### Retail gameplay bugs the port keeps and port-te fixes
+### Retail gameplay bugs the port keeps and new-world-te fixes
 
 `docs/port/divergences.md` lists retail gameplay bugs the port keeps; plain
-`port` stays faithful to the original game, and port-te fixes them, except
+`new-world` stays faithful to the original game, and new-world-te fixes them, except
 the Thieves' Guild grouping, kept as the original has it (BUG-TWN-1,
 reverted), and the campaign's crest order (BUG-CAM-1 guards only the read
 past the table, as the port already did).
@@ -189,7 +186,7 @@ count (X14), experience of grown stacks (X15), map-placed heroes' movement
 the shipwreck (X34), the computer's army value (X36), the Elves' second
 shot (TE-FIX-3), the computer's auto-resolve (TE-FIX-4), the recruit
 maximum (TE-FIX-7), the town footprint (TE-MAP-1) and the computer's Bless
-and Curse evaluation (TE-UNR-1). The others are fixed on source-te as the
+and Curse evaluation (TE-UNR-1). The others are fixed on engine-te as the
 `BUG-*` rows of `changes.tsv` (catalogue section 9) and replayed here like
 the edition's commits: the computer player (BUG-AI-*), combat (BUG-CMB-*),
 the adventure map (BUG-ADV-*), the campaign's crest table (BUG-CAM-1), towns
@@ -205,7 +202,7 @@ adventure screens, files and text, network and modem, the engine and the
 editor; catalogue section 9) are replayed the same way. Where the port
 already corrects a defect in its shared units (most of the out-of-bounds
 reads, the text layout, the high score and map list reads, the save and
-network decoders), source-te took the port's form and port-te keeps it.
+network decoders), engine-te took the port's form and new-world-te keeps it.
 The tests add the first player's ultimate artifact hint, the "built
 today" flags of town 35, the obelisk value without obelisks and a
 full-width bitmap copy (`game_regressions_test`), and a map that cannot
@@ -218,22 +215,22 @@ still paid nothing to a hero with 14 artifacts), the crest table's bound is
 that of the corrected read, and the editor's full-table refusal follows the
 release of unused records.
 
-### Keeping port-te in step
+### Keeping new-world-te in step
 
-When `port` moves on the same source (a bug pass, new platform work), merge
-it: `git merge port`. Where both sides fix the same defect, keep one
-implementation, the port's when it is equivalent, and keep the edition's
-gameplay on top of it; record the case in this section. Then build and test
-as below.
+`homm1 ripple merge new-world-te` in a checkout of `decomp-buka-2003` merges
+`new-world` ([guide](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/tooling/ripple.md#merge)). Where both sides fix the same defect,
+keep one implementation, New World's when it is equivalent, and keep the
+edition's gameplay on top of it; record the case in this section.
 
-When `port` and `source-te` merge a regenerated `source-buka-2003`, merge
-the new `port` the same way. Its conflicts are where the edition's changes
-meet the regeneration's renames: resolve them as the source-te merge did
-(the same hunks, in the same files), keeping the port's guards where a port
-fix and an edition change meet. Then rename what the edition's own code, the
-port-te tests and `docs/te` still call by an old name (step 2 of the resync
-above). Until `a5004479` port-te was re-derived as a line on each new port,
-its replayed TE commits cherry-picked again.
+When `new-world` and `engine-te` have merged the same engine, the conflicts here
+are where the edition's changes meet the incoming renames: resolve them as the
+engine-te merge did (the same hunks, in the same files), keeping New World's
+guards where one of its fixes and an edition change meet. Then rename what the
+edition's own code, this branch's tests and `docs/te` still call by an old name
+(step 2 above).
+
+A change to the edition itself is made on `engine-te` first. Apply it here with
+`git cherry-pick`, and say in the commit message what the native game needed.
 
 Checks: the native game and editor with GCC and Clang, `ctest` (with
 `HOMM1_DATA`) in a normal and a `-DHOMM1_SANITIZERS=ON` build,

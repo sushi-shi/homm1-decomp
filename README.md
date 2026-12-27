@@ -1,4 +1,4 @@
-# Heroes of Might and Magic — Tournament Edition, native port
+# Heroes of Might and Magic — Tournament Edition, New World
 
 The Tournament Edition (TE 1.05 f3) of the 2003 Buka Heroes of Might and
 Magic and its scenario editor, as source changes on the reconstructed C++
@@ -8,44 +8,22 @@ not bundled.
 
 ## Branches
 
-```text
-decomp-win95-1.0 -------------------> decomp-win95-1.1
-    |                                    |
-    v                                    v
-source-win95-1.0                     decomp-win95-1.2
-                                         |
-                                         v
-                                     decomp-buka-2003
-                                         |
-                 +-----------------------+---------+
-                 |                                 |
-                 v                                 v
-         source-buka-2003                  classic-buka-2003
-                 |
-      +----------+------------+
-      |                       |
-      v                       v
-  source-te                  port ------------------> port-te (you are here)
-```
+This branch, `new-world-te`, has the Tournament Edition on the native game.
 
-- [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0#branches) — Win95 1.0 `HEROES.EXE` (Feb 1996)
-- [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1#branches) — Win95 1.1 `HEROES.EXE` (May 1996)
-- [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2#branches) — Win95 1.2 `HEROESW.EXE` (Aug 1997), VC4.1
-- [`source-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0#branches) — Clean source, Win95 1.0
-- [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches) — Buka 2003 game and editor, byte-identical
-- [`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003#branches) — Clean source, Buka 2003 (ru/en)
-- [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003#branches) — Reading view, UTF-8 Russian
-- [`source-te`](https://github.com/sushi-shi/homm1-decomp/tree/source-te#branches) — Tournament Edition on the source
-- [`port`](https://github.com/sushi-shi/homm1-decomp/tree/port#branches) — Native port: Linux, Windows, browser
-- [`port-te`](https://github.com/sushi-shi/homm1-decomp/tree/port-te#branches) — Tournament Edition on the port
+| Branch | What to send there |
+| --- | --- |
+| [`new-world`](https://github.com/sushi-shi/homm1-decomp/tree/new-world) | Work on the native game itself. It is merged into this branch. |
+| [`engine-te`](https://github.com/sushi-shi/homm1-decomp/tree/engine-te) | Changes to what the edition does. They are then applied here too. |
+
+All branches are in the [full list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches).
 
 ## Play on Linux
 
 On x86_64 Linux with Nix flakes enabled:
 
 ```sh
-HOMM1_GAME=/path/to/heroes.iso nix run github:sushi-shi/homm1-decomp/port-te
-nix run github:sushi-shi/homm1-decomp/port-te#heroes-te-editor  # the scenario editor
+HOMM1_GAME=/path/to/heroes.iso nix run github:sushi-shi/homm1-decomp/new-world-te
+nix run github:sushi-shi/homm1-decomp/new-world-te#heroes-te-editor  # the scenario editor
 ```
 
 Supply your own copy of the Buka 2003 edition: its CD image, the CD's files
@@ -69,7 +47,7 @@ options (`HMM1 ShowEnemyMobility`, `SoftRetreatSurrender`, `SlightlyHarderAI`,
 window; the intro movies play only with `PlayVideos=1`.
 
 Pass the game's options after `--`, for example
-`nix run github:sushi-shi/homm1-decomp/port-te -- --fullscreen`:
+`nix run github:sushi-shi/homm1-decomp/new-world-te -- --fullscreen`:
 
 | Option | Purpose |
 | --- | --- |
@@ -88,7 +66,7 @@ Add the port and a local folder holding your copy of the game to your flake
 inputs:
 
 ```nix
-inputs.homm1-te.url = "github:sushi-shi/homm1-decomp/port-te";
+inputs.homm1-te.url = "github:sushi-shi/homm1-decomp/new-world-te";
 inputs.homm1-game = {
   url = "path:/path/to/folder-with-the-iso";
   flake = false;
@@ -155,7 +133,7 @@ original's shortcuts.
 
 ## Build from source
 
-From the `port-te` branch:
+From the `new-world-te` branch:
 
 ```sh
 nix develop
@@ -191,7 +169,7 @@ python3 -m http.server --directory build/wasm
 The browser version can be built directly on Windows. Install
 [Git](https://git-scm.com/downloads/win), [Python 3](https://www.python.org/downloads/windows/),
 [CMake 3.25+](https://cmake.org/download/) and [Ninja](https://ninja-build.org/),
-with their commands available on `PATH`. In PowerShell, from your `port-te`
+with their commands available on `PATH`. In PowerShell, from your `new-world-te`
 checkout:
 
 ```powershell
@@ -235,10 +213,10 @@ list automatically.
 ## Windows (native)
 
 Build the Windows game and editor on Linux with Nix. This command selects
-the `port-te` branch directly and works outside a checkout.
+the `new-world-te` branch directly and works outside a checkout.
 
 ```sh
-nix build github:sushi-shi/homm1-decomp/port-te#windows
+nix build github:sushi-shi/homm1-decomp/new-world-te#windows
 ```
 
 `result/bin` holds the edition's `heroes.exe` and `heroes-editor.exe`, each a
@@ -249,7 +227,7 @@ lossless music goes in an `Audio` folder there (`Track NN.flac`). Elsewhere,
 start them with `--data C:\Games\Heroes` or set `HOMM1_DATA` to that folder
 (the quotes cmd's `set HOMM1_DATA="C:\Games\Heroes"` keeps are fine).
 
-For a local Windows build, check out `port-te`. Use [MinGW-w64](https://www.mingw-w64.org/) (for example
+For a local Windows build, check out `new-world-te`. Use [MinGW-w64](https://www.mingw-w64.org/) (for example
 MSYS2's UCRT64 GCC), CMake 3.25+, Ninja, Python 3 and Git on `PATH`.
 Add `-DHOMM1_LOCALE=en` to the first command for English text and menus.
 
@@ -280,7 +258,7 @@ Settings and the converted help are kept in `%APPDATA%\homm1`.
   from the original, and why
 - [Lessons](docs/port/lessons.md): what porting this code takes
 - [Tournament Edition](docs/te/README.md): the edition's changes, how each is
-  implemented, and [the edition on the native port](docs/te/README.md#the-edition-on-the-native-port-port-te)
+  implemented, and [the edition on the native port](docs/te/README.md#the-edition-on-the-native-port-new-world-te)
 
 ## License
 
