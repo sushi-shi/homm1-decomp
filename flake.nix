@@ -23,7 +23,7 @@
         locales = map (name: "${(builtins.fromJSON (builtins.readFile (./locales + "/${name}"))).system_locale}/UTF-8")
           (builtins.filter (pkgs.lib.hasSuffix ".json") (builtins.attrNames (builtins.readDir ./locales)));
       };
-      tools = [ pkgs.python3 wine pkgs.llvm pkgs.p7zip pkgs.unshield ];
+      tools = [ pkgs.python3 wine pkgs.llvm pkgs.llvmPackages.clang-unwrapped pkgs.p7zip pkgs.unshield ];
       environment = {
         HOMM1_TOOLCHAIN = "${toolchain}/toolchains";
         HOMM1_LOCALE_ARCHIVE = "${locales}/lib/locale/locale-archive";
