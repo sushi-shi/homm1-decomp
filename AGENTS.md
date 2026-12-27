@@ -84,4 +84,5 @@ scores. Nothing is carried to them.
 `.agents/skills/` (linked from `.claude/skills`): `matcher` for
 reconstruction, `wall-identifier` for diagnosing a non-matching function,
 `holista` for helper recovery, `permute` for compiler-state experiments,
-`ripple` for carrying a change through the branches.
+`era-review` for reading the source as its original authors, `ripple` for
+carrying a change through the branches.

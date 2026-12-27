@@ -1,10 +1,12 @@
 # Repository workflow
 
-The four project skills live under `.agents/skills`: `matcher`,
-`wall-identifier`, `holista`, and `permute`. They follow one evidence loop
+The project skills live under `.agents/skills`. Four of them, `matcher`,
+`wall-identifier`, `holista` and `permute`, follow one evidence loop
 with HoMM1's VC4 profiles, VA annotations and strict score.
 Their reference catalog and `docs/patterns` keep compiler observations that
 were not measured on HoMM1 as hypotheses to test, not established behavior.
+`era-review` reads finished source for forms its authors would not have
+written, and `ripple` [carries a change through the branches](tooling/ripple.md).
 `CLAUDE.md` and `.claude/skills` link to the canonical instructions and skills;
 `.claude/agents/matcher.md` supplies the bounded worker profile.
 

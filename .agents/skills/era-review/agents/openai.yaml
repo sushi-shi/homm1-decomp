@@ -1,0 +1,4 @@
+interface:
+  display_name: "HoMM1 Era Review"
+  short_description: "Find code the original authors would not have written"
+  default_prompt: "Use $era-review to read one HoMM1 source file function by function and report fitted or anachronistic code."
