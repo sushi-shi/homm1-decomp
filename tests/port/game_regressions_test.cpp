@@ -196,6 +196,7 @@ void TownGateWithoutTowns() {
     i8 x = caster->m_x;
     gCurPlayerData->m_townCount = 0;
     gCurPlayerData->m_townLocatorPage = 0;
+    caster->AddSpell(SPELL_TOWN_GATE, 5, false);
     gAdvManager->TownGate();
     if (kFixBugs)
         Expect(caster->m_x == x && first.m_occupyingHeroId == TOWN_OCCUPYING_HERO_NONE,
@@ -228,6 +229,60 @@ void TeleportOutOfSight() {
         Expect(stayed, "original: a teleport out of sight does not move the view");
     gHumanPlayer[gCurPlayer] = 1;
     gConfig.blackoutComputer = blackout;
+}
+
+// A cell left behind by a hero that is dead or for hire names a hero without an
+// owner. Without HOMM1_FIX_BUGS the game leaves such cells. The original used
+// the owner, -1 or 64, as an index: into the human players, and when such a hero
+// lost into the players' records, which changed the name of the saved game.
+void HeroWithoutAnOwner() {
+    const int x = 40;
+    const int y = 40;
+    const int savedPlayer = gCurPlayer;
+    hero* attacker = gGame->GetPlayerHero(1, 0);
+    int id = 0;
+    while (gGame->m_heroOwners[id] >= 0 && gGame->m_heroOwners[id] < GAME_PLAYER_COUNT)
+        id++;
+    hero* stray = gGame->GetHero(id);
+    mapCell* cell = &gGame->m_map[x][y];
+    const mapCell savedCell = *cell;
+    bool valued = true;
+    bool lost = true;
+    char before[sizeof(gGame->m_saveName)];
+    memcpy(before, gGame->m_saveName, sizeof(before));
+    gCurPlayer = 1;
+    gCurPlayerData = &gGame->m_players[1];
+    for (i8 availability : {HERO_AVAILABILITY_UNAVAILABLE, HERO_AVAILABILITY_IN_TAVERN}) {
+        for (int slot = 0; slot < ARMY_GROUP_SLOT_COUNT; slot++) {
+            attacker->m_army.m_creatureTypes[slot] = CREATURE_DRAGON;
+            attacker->m_army.m_creatureCounts[slot] = 100;
+            stray->m_army.m_creatureTypes[slot] = CREATURE_NONE;
+            stray->m_army.m_creatureCounts[slot] = 0;
+        }
+        stray->m_army.m_creatureTypes[0] = CREATURE_PEASANT;
+        stray->m_army.m_creatureCounts[0] = 1;
+        stray->m_owner = GAME_PLAYER_NONE;
+        stray->m_x = x;
+        stray->m_y = y;
+        stray->m_locationType = MAP_OBJECT_NONE;
+        stray->m_locationMetadata = 0;
+        stray->m_artifacts[0] = ARTIFACT_ULTIMATE_BOOK;
+        gGame->m_heroOwners[id] = availability;
+        cell->m_triggerType = MAP_TRIGGER_EVENT | MAP_OBJECT_HERO;
+        cell->m_objectMetadata = id;
+        i32 chance = 0;
+        gPhilAI->ValueOfEventAtPosition(attacker, x, y, 1, &chance);
+        valued = valued && chance > 0;
+        gAdvManager->DoAIEvent(cell, attacker, x, y);
+        lost = lost && stray->m_artifacts[0] == ARTIFACT_NONE
+               && gGame->m_heroOwners[id] == HERO_AVAILABILITY_UNAVAILABLE;
+    }
+    Expect(valued, "the computer values a hero without an owner");
+    Expect(lost, "a hero without an owner loses a battle");
+    Expect(memcmp(before, gGame->m_saveName, sizeof(before)) == 0, "and nothing else changes");
+    *cell = savedCell;
+    gCurPlayer = savedPlayer;
+    gCurPlayerData = &gGame->m_players[savedPlayer];
 }
 
 // BuildPath followed a stale route out of the grid and kept its steps.
@@ -757,6 +812,7 @@ int main() {
     EnterAdventure();
     TownGateWithoutTowns();
     TeleportOutOfSight();
+    HeroWithoutAnOwner();
     std::error_code error;
     std::filesystem::remove_all(config, error);
     if (error)

@@ -1978,7 +1978,7 @@ i32 philAI::StrategicValueOfPosition(
                     if (gHeroLiveChance[cell->m_objectMetadata] != RV_UNSET
                         && gHeroLiveChance[cell->m_objectMetadata] < AI_CHANCE_CERTAIN) {
                         reach = gGame->GetHero(cell->m_objectMetadata)->m_mobility;
-                        if (gHumanPlayer[gGame->m_heroOwners[cell->m_objectMetadata]]) {
+                        if (IsHumanOwner(gGame->m_heroOwners[cell->m_objectMetadata])) {
                             if (activeSearchArray->m_cells[searchX][searchY].distance <= reach) {
                                 if (activeSearchArray->m_cells[searchX][searchY].distance <= 14)
                                     danger = 100 - gHeroLiveChance[cell->m_objectMetadata];
@@ -3304,7 +3304,7 @@ i32 philAI::ValueOfEventAtPosition(hero* aiHero, i16 x, i16 y, i32 eventMode, i3
                     gVisitResult = -5000;
                 *liveChance = 0;
             } else if (gIAmGreatest
-                       && !gHumanPlayer[gGame->m_heroOwners[gEventLocation->m_objectMetadata]]) {
+                       && !IsHumanOwner(gGame->m_heroOwners[gEventLocation->m_objectMetadata])) {
                 gVisitResult = WorthlessEventValue(0);
                 *liveChance = AI_CHANCE_CERTAIN;
             } else {
