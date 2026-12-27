@@ -46,7 +46,7 @@ game.
 | Fix | How to see it | Off | On |
 | --- | --- | --- | --- |
 | [Saving to a full or read-only place](../src/SOURCE/GAME.cpp) | Save over a file that is write-protected. | The game shows the error and ends. | It shows the error and goes on. |
-| [Saves sent over a modem or cable](../src/SOURCE/GAME.cpp) | Play over a modem or a direct connection and compare the saves on both sides. | The last four packed bytes are never sent, so the other side makes up the end of the save. Spaces at the start of a name can arrive as zeros, because [unpacking](../vendor/lzhuf/encoder.cpp) starts from what the last packing left. | Both sides have the same save. |
+| [Saves sent to the other player](../src/SOURCE/GAME.cpp) | Play over a network, a modem or a cable, and compare `DATA/REMOTE.GAM` on both sides after one player ends the turn. | The last four packed bytes are never sent, so the other side makes up the end of the save. That part holds which places of the map each player has seen. A few spaces can arrive as zeros, because [unpacking](../vendor/lzhuf/encoder.cpp) starts from what the last packing left. | Both sides have the same save. |
 
 ## Text
 
