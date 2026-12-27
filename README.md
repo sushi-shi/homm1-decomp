@@ -1,50 +1,31 @@
-# Heroes of Might and Magic — native port
+# Heroes of Might and Magic — New World
 
-A Linux, Windows and browser port of the 2003 Buka edition of Heroes of Might
-and Magic and its scenario editor, built from the reconstructed C++ source.
+The 2003 Buka edition of Heroes of Might and Magic and its scenario editor for
+Linux, Windows and the browser, built from the reconstructed C++ source.
 Supply your own copy of the game (its CD image, the CD or an installed game
 folder); game data is not bundled.
 
 ## Branches
 
-```text
-decomp-win95-1.0 -------------------> decomp-win95-1.1
-    |                                    |
-    v                                    v
-source-win95-1.0                     decomp-win95-1.2
-                                         |
-                                         v
-                                     decomp-buka-2003
-                                         |
-                 +-----------------------+---------+
-                 |                                 |
-                 v                                 v
-         source-buka-2003                  classic-buka-2003
-                 |
-      +----------+------------+
-      |                       |
-      v                       v
-  source-te                  port (you are here) ---> port-te
-```
+Send work on the native versions and large refactors to this branch,
+`new-world`. Other changes start elsewhere:
 
-- [`decomp-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.0#branches) — Win95 1.0 `HEROES.EXE` (Feb 1996)
-- [`decomp-win95-1.1`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.1#branches) — Win95 1.1 `HEROES.EXE` (May 1996)
-- [`decomp-win95-1.2`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-win95-1.2#branches) — Win95 1.2 `HEROESW.EXE` (Aug 1997), VC4.1
-- [`source-win95-1.0`](https://github.com/sushi-shi/homm1-decomp/tree/source-win95-1.0#branches) — Clean source, Win95 1.0
-- [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches) — Buka 2003 game and editor, byte-identical
-- [`source-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/source-buka-2003#branches) — Clean source, Buka 2003 (ru/en)
-- [`classic-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/classic-buka-2003#branches) — Reading view, UTF-8 Russian
-- [`source-te`](https://github.com/sushi-shi/homm1-decomp/tree/source-te#branches) — Tournament Edition on the source
-- [`port`](https://github.com/sushi-shi/homm1-decomp/tree/port#branches) — Native port: Linux, Windows, browser
-- [`port-te`](https://github.com/sushi-shi/homm1-decomp/tree/port-te#branches) — Tournament Edition on the port
+| Branch | What to send there |
+| --- | --- |
+| [`decomp-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003) | Mistakes in the reconstruction |
+| [`engine-buka-2003`](https://github.com/sushi-shi/homm1-decomp/tree/engine-buka-2003) | Small C++ improvements and optional bug fixes |
+| [`new-world-te`](https://github.com/sushi-shi/homm1-decomp/tree/new-world-te) | The Tournament Edition on this branch |
+
+The first two reach this branch by merges. All branches are in the
+[full list](https://github.com/sushi-shi/homm1-decomp/tree/decomp-buka-2003#branches).
 
 ## Play on Linux
 
 On x86_64 Linux with Nix flakes enabled:
 
 ```sh
-HOMM1_GAME=/path/to/heroes.iso nix run github:sushi-shi/homm1-decomp/port
-nix run github:sushi-shi/homm1-decomp/port#heroes-editor     # the scenario editor
+HOMM1_GAME=/path/to/heroes.iso nix run github:sushi-shi/homm1-decomp/new-world
+nix run github:sushi-shi/homm1-decomp/new-world#heroes-editor     # the scenario editor
 ```
 
 Supply your own copy of the Buka 2003 edition: its CD image, the CD's files
@@ -63,7 +44,7 @@ the editor's maps and the high scores are written to
 `~/.config/homm1`.
 
 Pass the game's options after `--`, for example
-`nix run github:sushi-shi/homm1-decomp/port -- --window /I0`:
+`nix run github:sushi-shi/homm1-decomp/new-world -- --window /I0`:
 
 | Option | Purpose |
 | --- | --- |
@@ -83,7 +64,7 @@ Add the port and a local folder holding your copy of the game to your flake
 inputs:
 
 ```nix
-inputs.homm1.url = "github:sushi-shi/homm1-decomp/port";
+inputs.homm1.url = "github:sushi-shi/homm1-decomp/new-world";
 inputs.homm1-game = {
   url = "path:/path/to/folder-with-the-iso";
   flake = false;
@@ -146,7 +127,7 @@ original's shortcuts.
 
 ## Build from source
 
-From the `port` branch:
+From the `new-world` branch:
 
 ```sh
 nix develop
@@ -182,7 +163,7 @@ python3 -m http.server --directory build/wasm
 The browser version can be built directly on Windows. Install
 [Git](https://git-scm.com/downloads/win), [Python 3](https://www.python.org/downloads/windows/),
 [CMake 3.25+](https://cmake.org/download/) and [Ninja](https://ninja-build.org/),
-with their commands available on `PATH`. In PowerShell, from your `port`
+with their commands available on `PATH`. In PowerShell, from your `new-world`
 checkout:
 
 ```powershell
@@ -226,10 +207,10 @@ list automatically.
 ## Windows (native)
 
 Build the Windows game and editor on Linux with Nix. This command selects
-the `port` branch directly and works outside a checkout.
+the `new-world` branch directly and works outside a checkout.
 
 ```sh
-nix build github:sushi-shi/homm1-decomp/port#windows
+nix build github:sushi-shi/homm1-decomp/new-world#windows
 ```
 
 `result/bin` holds `heroes.exe` and `heroes-editor.exe`, each a single
@@ -239,7 +220,7 @@ installed game folder (the one with `DATA`, `MAPS`, `GAMES`, `SOUND` and
 them with `--data C:\Games\Heroes` or set `HOMM1_DATA` to that folder (the
 quotes cmd's `set HOMM1_DATA="C:\Games\Heroes"` keeps are fine).
 
-For a local Windows build, check out `port`. Use [MinGW-w64](https://www.mingw-w64.org/) (for example
+For a local Windows build, check out `new-world`. Use [MinGW-w64](https://www.mingw-w64.org/) (for example
 MSYS2's UCRT64 GCC), CMake 3.25+, Ninja, Python 3 and Git on `PATH`.
 Add `-DHOMM1_LOCALE=en` to the first command for English text and menus.
 

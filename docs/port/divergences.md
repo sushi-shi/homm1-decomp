@@ -113,7 +113,7 @@ commit.
 Found while hunting the defects above. They give wrong results without
 memory errors, so the port keeps them, as the Visual C++ build does; each
 needs a decision before it changes. Rows marked TE are fixed in the
-Tournament Edition (`source-te`).
+Tournament Edition (`engine-te`).
 
 | Area | Bug | Reproduction |
 | --- | --- | --- |
@@ -156,7 +156,7 @@ Tournament Edition (`source-te`).
 
 ## Tournament Edition fixes
 
-The Tournament Edition (`docs/te/catalogue.md` on `source-te`) lists 26 bug
+The Tournament Edition (`docs/te/catalogue.md` on `engine-te`) lists 26 bug
 fixes. Those that remove a crash or undefined behaviour are in the port too,
 as the rows above; the others change play and stay in the edition.
 

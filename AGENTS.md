@@ -1,8 +1,9 @@
-# Heroes of Might and Magic: `port`
+# Heroes of Might and Magic: `new-world`
 
-This branch ports the 2003 Buka Heroes of Might and Magic and its scenario
-editor to Linux, Windows and the browser. It is built from `source-buka-2003`,
-the edition's clean C++ source, with SDL3 in place of Windows.
+This branch has the 2003 Buka Heroes of Might and Magic and its scenario editor
+for Linux, Windows and the browser, with SDL3 in place of Windows. Large
+refactors of the game belong here too. It merges `engine-buka-2003`, the
+hand-edited Windows source.
 
 ## Build, run and test
 
@@ -38,11 +39,16 @@ HOMM1_GAME=PATH nix run         # the launcher; .#heroes-editor; .#native -- --d
 
 ## Branch rules
 
-- `port` and the edition sources (`source-buka-2003`, `source-win95-1.0`) stay
-  faithful to retail behaviour; `docs/port/divergences.md` lists what must differ.
-- `source-te` and `port-te` fix bugs as normal code.
+- Keep the original's gameplay; `docs/port/divergences.md` lists what must differ.
+- The shared sources keep compiling with Visual C++ 6 (`build.py --target all`).
+- A small C++ improvement that changes no behaviour belongs on
+  `engine-buka-2003`, a mistake in the reconstruction on `decomp-buka-2003`.
+  Both reach this branch by merges.
 - Windows builds stay fully static: each `.exe` imports only Windows' own DLLs.
 - Merge only changes that add no new complexity.
+- `homm1 ripple merge new-world` on `decomp-buka-2003` merges `engine-buka-2003`
+  into this branch and runs its builds
+  ([guide](https://github.com/sushi-shi/homm1-decomp/blob/decomp-buka-2003/docs/tooling/ripple.md)).
 - Don't commit game data or retail binaries.
 
 ## Documentation
